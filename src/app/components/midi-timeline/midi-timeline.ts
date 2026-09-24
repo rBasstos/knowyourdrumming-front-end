@@ -27,10 +27,10 @@ interface Instrument {
 }
 
 const CELL_WIDTH = 40;
-const RELIEF_MS = 2000;
+const RELIEF_MS = 350;
 
 @Component({
-  selector: 'app-midi-timeline, midi-timeline',
+  selector: 'midi-timeline',
   imports: [MatIconModule],
   templateUrl: './midi-timeline.html',
   styleUrl: './midi-timeline.scss',

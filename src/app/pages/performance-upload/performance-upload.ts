@@ -1,9 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
 import { trigger, transition, style, animate } from '@angular/animations';
+import { ReferenciaTimelineResponse } from '../../models/referencia.model';
+import { ReferenciaService } from '../../services/referencia';
 import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
 
 @Component({
@@ -13,7 +15,7 @@ import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
     RouterLink,
     MatIconModule,
     MatRippleModule,
-    MidiTimeline
+    MidiTimeline,
   ],
   templateUrl: './performance-upload.html',
   styleUrl: './performance-upload.scss',
@@ -32,13 +34,28 @@ import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
     ]),
   ],
 })
-export class PerformanceUpload {
+export class PerformanceUpload implements OnInit {
+  private readonly referenciaService = inject(ReferenciaService);
+
+  readonly trilhaData = signal<ReferenciaTimelineResponse | null>(null);
+
   isDragging = signal(false);
   selectedFile = signal<File | null>(null);
   errorMessage = signal<string | null>(null);
 
   readonly acceptedExtensions = ['.mp3', '.wav', '.m4a'];
   readonly acceptedMimeTypes = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/wave'];
+
+  ngOnInit(): void {
+    this.referenciaService.obterTrilhaReferencia(1).subscribe({
+      next: (res) => {
+        this.trilhaData.set(res);
+      },
+      error: (err) => {
+        console.error('Erro ao buscar timeline da referência 1:', err);
+      }
+    });
+  }
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();

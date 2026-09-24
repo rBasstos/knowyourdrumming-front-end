@@ -10,6 +10,7 @@
   flex-direction: column;
   min-height: 100vh;
   padding: 2.5rem 3rem;
+  gap: 2rem;
   box-sizing: border-box;
 }
 
@@ -17,7 +18,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .logo-area {
@@ -328,15 +329,23 @@
 
 @media (max-width: 768px) {
   .page-container {
-    padding: 1.5rem 1rem;
+    padding: 1rem;
+    gap: 1.25rem;
+    min-height: auto; 
   }
 
-  .upload-card {
-    padding: 1.5rem;
-    max-width: 100%;
+  .header {
+    margin-bottom: 0;
   }
 
   .main-content {
-    padding-bottom: 2rem;
+    align-items: flex-start;
+    padding-bottom: 1.5rem;
+    flex: unset;
+  }
+
+  .upload-card {
+    padding: 1.25rem;
+    max-width: 100%;
   }
 }
