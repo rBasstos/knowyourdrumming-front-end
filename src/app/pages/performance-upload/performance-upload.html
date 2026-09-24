@@ -1,0 +1,89 @@
+<div class="page-container" @fadeIn>
+  <header class="header">
+    <a routerLink="/" class="back-link">
+      <mat-icon class="back-icon">arrow_back</mat-icon>
+      <span>Voltar</span>
+    </a>
+  </header>
+
+
+  <main class="main-content">
+    <div
+      class="upload-card"
+      @cardFadeIn
+      [class.is-dragging]="isDragging()"
+      [class.has-file]="!!selectedFile()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="!selectedFile() ? fileInput.click() : null"
+      role="region"
+      aria-label="Upload de arquivo de áudio"
+    >
+      <input
+        #fileInput
+        type="file"
+        accept=".mp3,.wav,.m4a,audio/*"
+        (change)="onFileSelected($event)"
+        class="hidden-input"
+      />
+
+      @if (!selectedFile()) {
+        <div class="upload-icon-wrapper">
+          <mat-icon class="upload-icon">upload</mat-icon>
+        </div>
+
+        <div class="card-info">
+          <h2 class="card-title">Upload de arquivo</h2>
+          <p class="card-description">Importe MP3, WAV ou M4A do seu dispositivo.</p>
+        </div>
+
+        <div class="choose-file-action" (click)="fileInput.click()">
+          <span class="choose-text">Escolher arquivo</span>
+          <span class="arrow-icon">→</span>
+        </div>
+      } @else {
+        <div class="file-details-wrapper">
+          <div class="file-header">
+            <div class="file-icon-badge">
+              <mat-icon>graphic_eq</mat-icon>
+            </div>
+            <div class="file-meta">
+              <span class="file-name" [title]="selectedFile()?.name">{{ selectedFile()?.name }}</span>
+              <span class="file-size">{{ formatFileSize(selectedFile()?.size || 0) }}</span>
+            </div>
+            <button
+              type="button"
+              class="remove-icon-btn"
+              (click)="removeFile($event)"
+              title="Remover áudio"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <div class="file-actions">
+            <button
+              type="button"
+              class="primary-action-btn"
+              (click)="onUploadSubmit()"
+            >
+              <span>Analisar performance</span>
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="error-banner">
+          <mat-icon class="error-icon">error_outline</mat-icon>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+    </div>
+  </main>
+
+  <midi-timeline></midi-timeline>
+
+</div>

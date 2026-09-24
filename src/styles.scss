@@ -1,0 +1,52 @@
+@use '@angular/material' as mat;
+
+:root {
+  --bg-page: #1a1d27;
+  --bg-card: #0f1117;
+  --bg-label: #12141c;
+  --number-bg: #2a2e3a;
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-dim: #4a5568;
+
+  --cyan-accent: #38bdf8;
+  --cyan-hover: #7dd3fc;
+  --cyan-glow: rgba(56, 189, 248, 0.25);
+  --accent-red: #f87171;
+  --accent-blue: #60a5fa;
+  --accent-green: #4ade80;
+  --accent-orange: #fb923c;
+  --accent: #f87171;
+
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-light: rgba(255, 255, 255, 0.08);
+  --border-medium: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --card-border: var(--mat-sys-outline-variant, rgba(255, 255, 255, 0.12));
+}
+
+html {
+  @include mat.theme((
+    color: (
+      primary: mat.$cyan-palette,
+      tertiary: mat.$orange-palette,
+    ),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+body {
+  color-scheme: dark;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  font-family: 'Inter', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+html, body {
+  height: 100%;
+}

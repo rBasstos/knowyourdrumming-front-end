@@ -1,0 +1,224 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--bg-page);
+  padding: 2.5rem 3rem;
+  box-sizing: border-box;
+}
+
+.header {
+  margin-bottom: 2.5rem;
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--number-bg);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.title-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  font-size: 2.2rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.search-container {
+  margin-bottom: 1.25rem;
+
+  .search-field {
+    width: 100%;
+
+    ::ng-deep .mat-mdc-text-field-wrapper {
+      background: var(--bg-card);
+      border-radius: 12px;
+    }
+
+    ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    input:focus::placeholder {
+      color: transparent !important;
+      opacity: 0 !important;
+    }
+  }
+}
+
+.refs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ref-card {
+  cursor: pointer;
+  background-color: var(--bg-card);
+  border-radius: 14px !important;
+  border: 1px solid var(--mat-sys-outline-variant, rgba(255, 255, 255, 0.16)) !important;
+  box-shadow: none !important;
+  transition: all 0.25s ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+    border-color: var(--mat-sys-outline, rgba(255, 255, 255, 0.35)) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+    transform: translateY(-1px);
+  }
+}
+
+.card-content {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  gap: 1.25rem;
+}
+
+.card-number {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  background: var(--bg-page);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.card-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.card-title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meta-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+
+  &.bpm {
+    color: var(--text-secondary);
+    background: var(--bg-page);
+  }
+
+  &.compasso {
+    color: var(--text-secondary);
+    background: transparent;
+    font-weight: 600;
+  }
+
+  &.dificuldade {
+    border-radius: 20px;
+    padding: 0.2rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.72rem;
+    border: 1px solid transparent;
+    text-transform: capitalize;
+
+    &.facil {
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.18);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    &.medio {
+      color: #fb923c;
+      background: rgba(251, 146, 60, 0.18);
+      border-color: rgba(251, 146, 60, 0.35);
+    }
+
+    &.dificil {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+  }
+}
+
+.card-arrow {
+  color: var(--text-muted);
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s ease;
+
+  .ref-card:hover & {
+    transform: translateX(3px);
+    color: var(--text-secondary);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  color: var(--text-muted);
+
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 1rem;
+  }
+
+  p {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 768px) {
+  :host {
+    padding: 1.5rem 1rem;
+  }
+
+  .page-title {
+    font-size: 1.6rem;
+  }
+
+  .card-content {
+    padding: 0.75rem 1rem;
+  }
+}

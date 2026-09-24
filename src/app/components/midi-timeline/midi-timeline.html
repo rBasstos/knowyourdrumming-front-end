@@ -1,0 +1,131 @@
+<div class="timeline-wrapper">
+
+  <div class="grid-area">
+    <div class="rows-viewport">
+
+      <div class="labels-column">
+        <div class="label-ruler-spacer"></div>
+        @for (inst of instruments(); track inst.id) {
+          <div class="instrument-label" [class]="inst.cssClass" [title]="inst.name">
+            <img [src]="inst.iconPath" [alt]="inst.name" class="instrument-img" />
+          </div>
+        }
+      </div>
+
+      <div
+        class="fixed-playhead"
+        [style.transform]="'translate3d(' + playheadScreenX() + 'px, 0, 0)'"
+      ></div>
+
+      <div
+        class="scroll-container"
+        #scrollContainer
+      >
+        <div
+          class="timeline-canvas"
+          [style.width.px]="canvasWidth()"
+          [style.transform]="'translate3d(' + -canvasTranslateX() + 'px, 0, 0)'"
+        >
+
+          <div class="beat-ruler">
+            @for (s of steps(); track s) {
+              <div
+                class="ruler-cell"
+                [class.measure-start]="isMeasureStart(s)"
+                [style.width.px]="cellWidth"
+                [style.min-width.px]="cellWidth"
+              ></div>
+            }
+          </div>
+
+          @for (inst of instruments(); track inst.id) {
+            <div class="instrument-row" [class]="inst.cssClass">
+              @for (s of steps(); track s) {
+                @let hit = getHitAt(inst, s);
+                <div
+                  class="cell"
+                  [class.measure-start]="isMeasureStart(s)"
+                  [style.width.px]="cellWidth"
+                  [style.min-width.px]="cellWidth"
+                >
+                  @if (hit) {
+                    <div class="hit"></div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="seek-bar-container">
+    <div class="seek-bar-track" #seekBar (mousedown)="onSeekMouseDown($event)">
+      <div class="seek-bar-preview">
+        @for (s of steps(); track s) {
+          <div class="seek-tick" [style.height]="seekTickHeight(s)"></div>
+        }
+      </div>
+
+      <div class="seek-measure-markers">
+        @for (m of seekBarMeasures(); track m) {
+          <div
+            class="seek-measure-marker"
+            [style.left]="measureLeftPct(m)"
+            [class.first]="m === 0"
+          ></div>
+        }
+      </div>
+
+      <div class="seek-bar-fill" [style.width]="seekPct()"></div>
+      <div class="seek-bar-thumb" [style.left]="seekPct()"></div>
+    </div>
+  </div>
+
+  <div class="transport-bar">
+    <div class="transport-left">
+      @if (hasAudio()) {
+        <div class="volume-control">
+          <button
+            type="button"
+            class="transport-btn volume-btn"
+            (click)="toggleMute()"
+            [title]="isMuted() || volume() === 0 ? 'Ativar som' : 'Desativar som'"
+          >
+            <mat-icon>{{ isMuted() || volume() === 0 ? 'volume_off' : 'volume_up' }}</mat-icon>
+          </button>
+          <div
+            class="volume-slider-track"
+            #volumeSlider
+            (mousedown)="onVolumeMouseDown($event)"
+            title="Volume"
+          >
+            <div class="volume-slider-fill" [style.width]="volumePct()"></div>
+            <div class="volume-slider-thumb" [style.left]="volumePct()"></div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="transport-center">
+      <button
+        class="transport-btn play-btn"
+        [class.playing]="isPlaying()"
+        (click)="togglePlay()"
+        [title]="isPlaying() ? 'Parar' : 'Reproduzir'"
+      >
+        <mat-icon>{{ isPlaying() ? 'stop' : 'play_arrow' }}</mat-icon>
+      </button>
+    </div>
+
+    <div class="transport-right">
+      <div class="time-display">
+        <span class="current-time">{{ formattedCurrentTime() }}</span>
+        <span> / </span>
+        <span>{{ formattedTotalTime() }}</span>
+      </div>
+    </div>
+  </div>
+</div>

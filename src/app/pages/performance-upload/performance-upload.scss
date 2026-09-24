@@ -1,0 +1,342 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--bg-page);
+  box-sizing: border-box;
+}
+
+.page-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 2.5rem 3rem;
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  text-decoration: none;
+
+  .logo-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--number-bg);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-light);
+  transition: all 0.2s;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateX(-2px);
+  }
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 3.5rem;
+}
+
+.upload-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-card);
+  border-radius: 18px;
+  border: 1px solid var(--card-border);
+  padding: 1.85rem 2rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(56, 189, 248, 0.06);
+    transform: translateY(-2px);
+
+    .arrow-icon {
+      transform: translateX(4px);
+    }
+  }
+
+  &.is-dragging {
+    border-color: var(--cyan-accent);
+    border-style: dashed;
+    background: rgba(56, 189, 248, 0.03);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 24px var(--cyan-glow);
+    transform: scale(1.015);
+  }
+
+  &.has-file {
+    cursor: default;
+    &:hover { transform: none; }
+  }
+}
+
+.hidden-input {
+  display: none;
+}
+
+.upload-icon-wrapper {
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+
+  .upload-icon {
+    font-size: 38px;
+    width: 38px;
+    height: 38px;
+    color: var(--cyan-accent);
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .upload-card:hover & .upload-icon {
+    transform: translateY(-2px);
+    color: var(--cyan-hover);
+  }
+}
+
+.card-info {
+  margin-bottom: 1.5rem;
+  text-align: left;
+
+  .card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 0.45rem;
+    letter-spacing: -0.015em;
+  }
+
+  .card-description {
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+}
+
+.choose-file-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--cyan-accent);
+  font-size: 0.92rem;
+  font-weight: 600;
+  user-select: none;
+  transition: color 0.2s;
+
+  .arrow-icon {
+    font-size: 1.05rem;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+
+  &:hover {
+    color: var(--cyan-hover);
+  }
+}
+
+.file-details-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.file-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  box-sizing: border-box;
+
+  .file-icon-badge {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    background: rgba(56, 189, 248, 0.15);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cyan-accent);
+
+    mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  .file-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    .file-name {
+      font-size: 0.925rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-size {
+      font-size: 0.775rem;
+      color: var(--text-secondary);
+    }
+  }
+
+  .remove-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.3rem;
+    border-radius: 6px;
+    display: flex;
+    transition: all 0.2s;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      color: var(--accent-red);
+      background: rgba(248, 113, 113, 0.12);
+    }
+  }
+}
+
+.file-actions {
+  display: flex;
+  align-items: center;
+  width: 100%;
+
+  .primary-action-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
+    background: var(--cyan-accent);
+    border: none;
+    color: #0f1117;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    transition: all 0.2s;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      transition: transform 0.2s;
+    }
+
+    &:hover {
+      background: var(--cyan-hover);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+
+      mat-icon {
+        transform: translateX(3px);
+      }
+    }
+  }
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+  font-size: 0.8rem;
+  width: 100%;
+  box-sizing: border-box;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--accent-red);
+  }
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 1.5rem 1rem;
+  }
+
+  .upload-card {
+    padding: 1.5rem;
+    max-width: 100%;
+  }
+
+  .main-content {
+    padding-bottom: 2rem;
+  }
+}

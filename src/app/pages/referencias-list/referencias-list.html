@@ -1,0 +1,70 @@
+<div class="page-container" @fadeIn>
+
+  <header class="header">
+    <div class="logo-area">
+      <div class="logo-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect x="2" y="12" width="4" height="10" rx="1" fill="#f87171"/>
+          <rect x="8" y="6" width="4" height="16" rx="1" fill="#60a5fa"/>
+          <rect x="14" y="2" width="4" height="20" rx="1" fill="#4ade80"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">Know Your Drumming</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="title-section">
+    <h1 class="page-title">Selecione uma referência</h1>
+  </section>
+
+  <div class="search-container">
+    <mat-form-field appearance="outline" class="search-field">
+      <input
+        matInput
+        placeholder="buscar título, bpm ou compasso..."
+        [ngModel]="busca()"
+        (ngModelChange)="onBuscaChange($event)"
+      />
+    </mat-form-field>
+  </div>
+
+  <div class="refs-list" @listAnimation>
+    @for (ref of referenciasFiltradas(); track ref.id) {
+      <mat-card
+        class="ref-card"
+        matRipple
+        (click)="selecionarReferencia(ref)"
+      >
+        <div class="card-content">
+          <div class="card-number">
+            <span>{{ formatarNumero(ref.id) }}</span>
+          </div>
+
+          <div class="card-info">
+            <span class="card-title">{{ ref.titulo }}</span>
+            <div class="card-meta">
+              <span class="meta-badge bpm">{{ ref.bpm }} bpm</span>
+              <span class="meta-badge compasso">{{ ref.compasso }}</span>
+              @let dif = dificuldadeInfo(ref.dificuldade);
+              <span class="meta-badge dificuldade" [class]="dif.classe">
+                {{ dif.label }}
+              </span>
+            </div>
+          </div>
+
+          <mat-icon class="card-arrow">arrow_forward</mat-icon>
+        </div>
+      </mat-card>
+    }
+
+    @empty {
+      <div class="empty-state">
+        <mat-icon>search_off</mat-icon>
+        <p>Nenhuma referência encontrada</p>
+      </div>
+    }
+  </div>  
+
+</div>
