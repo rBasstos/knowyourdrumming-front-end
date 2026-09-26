@@ -1,12 +1,17 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatRippleModule } from '@angular/material/core';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { ReferenciaTimelineResponse } from '../../models/referencia.model';
 import { ReferenciaService } from '../../services/referencia';
 import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
+import { LoadingSpinner } from '../../components/loading-spinner/loading-spinner';
+import { PerformanceResult } from '../../components/performance-result/performance-result';
+import { PerformanceService } from '../../services/performance';
+import { AnaliseResponse } from '../../models/performance.model';
+
+export type PerformanceUploadStep = 'upload' | 'loading' | 'result';
 
 @Component({
   selector: 'app-performance-upload',
@@ -14,8 +19,9 @@ import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
     CommonModule,
     RouterLink,
     MatIconModule,
-    MatRippleModule,
     MidiTimeline,
+    LoadingSpinner,
+    PerformanceResult,
   ],
   templateUrl: './performance-upload.html',
   styleUrl: './performance-upload.scss',
@@ -36,19 +42,35 @@ import { MidiTimeline } from '../../components/midi-timeline/midi-timeline';
 })
 export class PerformanceUpload implements OnInit {
   private readonly referenciaService = inject(ReferenciaService);
+  private readonly performanceService = inject(PerformanceService);
 
   readonly trilhaData = signal<ReferenciaTimelineResponse | null>(null);
+  readonly analiseResult = signal<AnaliseResponse | null>(null);
+
+  readonly step = signal<PerformanceUploadStep>('upload');
+
+  readonly scoreFinal = signal<number | null>(null);
+  readonly acuraciaGeral = signal<number | null>(null);
+  readonly timingScore = signal<number | null>(null);
+  readonly performanceAudioUrl = signal<string | null>(null);
 
   isDragging = signal(false);
   selectedFile = signal<File | null>(null);
   errorMessage = signal<string | null>(null);
+  refId = input.required({ transform: numberAttribute });
+  bpm = signal<number | undefined>(undefined);
+  titulo = signal<string | undefined>(undefined);
+  compasso = signal<string | undefined>(undefined);
 
   readonly acceptedExtensions = ['.mp3', '.wav', '.m4a'];
   readonly acceptedMimeTypes = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/wave'];
 
   ngOnInit(): void {
-    this.referenciaService.obterTrilhaReferencia(1).subscribe({
+    this.referenciaService.obterTrilhaReferencia(this.refId()).subscribe({
       next: (res) => {
+        this.titulo.set(res?.titulo);
+        this.bpm.set(res?.bpm);
+        this.compasso.set(res?.compasso);
         this.trilhaData.set(res);
       },
       error: (err) => {
@@ -102,10 +124,17 @@ export class PerformanceUpload implements OnInit {
     this.selectedFile.set(file);
   }
 
+  private currentBlobUrl: string | null = null;
+
   removeFile(event?: Event): void {
     if (event) {
       event.stopPropagation();
     }
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = null;
+    }
+    this.performanceAudioUrl.set(null);
     this.selectedFile.set(null);
     this.errorMessage.set(null);
   }
@@ -121,6 +150,50 @@ export class PerformanceUpload implements OnInit {
   onUploadSubmit(): void {
     const file = this.selectedFile();
     if (!file) return;
-    console.log('Arquivo pronto para processamento:', file.name, file.size);
+
+    this.step.set('loading');
+    this.errorMessage.set(null);
+
+    this.performanceService.analisarPerformance(this.refId(), file).subscribe({
+      next: (res) => {
+        if (this.currentBlobUrl) {
+          URL.revokeObjectURL(this.currentBlobUrl);
+        }
+        this.currentBlobUrl = URL.createObjectURL(file);
+        this.performanceAudioUrl.set(this.currentBlobUrl);
+
+        this.analiseResult.set(res);
+        this.scoreFinal.set(Math.round(res.overall_score));
+        this.acuraciaGeral.set(Math.round(res.overall_acuracia_pct));
+        this.timingScore.set(Math.round(res.overall_timing_score));
+        this.step.set('result');
+      },
+      error: (err) => {
+        console.error('Erro na análise da performance:', err);
+        this.errorMessage.set(
+          err.error?.detail || 'Erro ao processar o áudio. Verifique o arquivo e tente novamente.'
+        );
+        this.step.set('upload');
+      }
+    });
+  }
+
+  resetUpload(): void {
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = null;
+    }
+    this.performanceAudioUrl.set(null);
+    this.selectedFile.set(null);
+    this.errorMessage.set(null);
+    this.scoreFinal.set(null);
+    this.acuraciaGeral.set(null);
+    this.timingScore.set(null);
+    this.analiseResult.set(null);
+    this.step.set('upload');
+  }
+
+  setStep(newStep: PerformanceUploadStep): void {
+    this.step.set(newStep);
   }
 }

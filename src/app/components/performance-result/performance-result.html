@@ -1,0 +1,107 @@
+<div class="result-container">
+  <header class="result-header">
+    <button type="button" class="btn-retry" (click)="onNovaAnalise()">
+      <mat-icon>refresh</mat-icon>
+      <span>Nova análise</span>
+    </button>
+  </header>
+
+  <div class="metrics-grid">
+    <div class="metric-card main-card">
+      <span class="card-label">Score Final</span>
+
+      <div class="gauge-wrapper large-gauge">
+        <svg class="gauge-svg" viewBox="0 0 200 200">
+          <circle
+            class="gauge-bg"
+            cx="100"
+            cy="100"
+            [attr.r]="largeRadius"
+          />
+
+          <circle
+            class="gauge-progress"
+            cx="100"
+            cy="100"
+            [attr.r]="largeRadius"
+            [attr.stroke-dasharray]="largeCircumference"
+            [attr.stroke-dashoffset]="scoreFinalOffset()"
+          />
+        </svg>
+
+        <div class="gauge-center-content">
+          <span class="main-score-value">{{ scoreFinal() ?? '' }}</span>
+          @if (scoreFinal() !== null) {
+            <span class="main-score-max">/ 100</span>
+          }
+        </div>
+      </div>
+
+    </div>
+
+    <div class="side-column">
+      <div class="metric-card sub-card">
+        <div class="gauge-wrapper small-gauge">
+          <svg class="gauge-svg" viewBox="0 0 100 100">
+            <circle
+              class="gauge-bg"
+              cx="50"
+              cy="50"
+              [attr.r]="smallRadius"
+            />
+            <circle
+              class="gauge-progress"
+              cx="50"
+              cy="50"
+              [attr.r]="smallRadius"
+              [attr.stroke-dasharray]="smallCircumference"
+              [attr.stroke-dashoffset]="acuraciaOffset()"
+            />
+          </svg>
+          
+          <div class="gauge-center-content">
+            <span class="sub-score-value">{{ acuraciaGeral() !== null ? (acuraciaGeral() + '%') : '' }}</span>
+          </div>
+        </div>
+
+        <div class="sub-card-info">
+          <span class="sub-card-title">Acurácia Geral</span>
+        </div>
+      </div>
+
+      <!-- Card Score de Timing -->
+      <div class="metric-card sub-card">
+        <div class="gauge-wrapper small-gauge">
+          <svg class="gauge-svg" viewBox="0 0 100 100">
+            <circle
+              class="gauge-bg"
+              cx="50"
+              cy="50"
+              [attr.r]="smallRadius"
+            />
+            <circle
+              class="gauge-progress"
+              cx="50"
+              cy="50"
+              [attr.r]="smallRadius"
+              [attr.stroke-dasharray]="smallCircumference"
+              [attr.stroke-dashoffset]="timingOffset()"
+            />
+          </svg>
+          <div class="gauge-center-content">
+            <span class="sub-score-value">{{ timingScore() ?? '' }}</span>
+            @if (timingScore() !== null) {
+              <span class="sub-score-max">/ 100</span>
+            }
+          </div>
+        </div>
+
+        <div class="sub-card-info">
+          <span class="sub-card-title">Score de Timing</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <midi-timeline [data]="trilhaData()" [performanceData]="performanceData()" [audioUrl]="audioUrl()"></midi-timeline>
+</div>

@@ -1,13 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { Referencia } from './referencia';
+import { ReferenciaService } from './referencia';
 
-describe('Referencia', () => {
-  let service: Referencia;
+describe('ReferenciaService', () => {
+  let service: ReferenciaService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(Referencia);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    service = TestBed.inject(ReferenciaService);
   });
 
   it('should be created', () => {

@@ -1,6 +1,5 @@
 import {
   Component,
-  OnInit,
   AfterViewInit,
   OnDestroy,
   ViewChild,
@@ -12,13 +11,22 @@ import {
   HostListener,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ReferenciaTimelineResponse, NoteEvent } from '../../models/referencia.model';
+import { ReferenciaTimelineResponse } from '../../models/referencia.model';
+import { AnaliseResponse } from '../../models/performance.model';
 
-interface MidiHit {
-  step: number;
+export type HitType = 'on-time' | 'deviation' | 'extra' | 'miss' | 'reference';
+
+export interface MidiHit {
+  id: string;
+  xPx: number;
+  tempoMs: number;
+  type: HitType;
+  desvioMs?: number;
+  tooltip?: string;
+  targetXPx?: number;
 }
 
-interface Instrument {
+export interface Instrument {
   id: string;
   name: string;
   iconPath: string;
@@ -26,7 +34,30 @@ interface Instrument {
   hits: MidiHit[];
 }
 
-const CELL_WIDTH = 40;
+export interface BeatMarker {
+  number: number;
+  leftPx: number;
+}
+
+export interface MeasureInfo {
+  number: number;
+  leftPx: number;
+  widthPx: number;
+  beats: BeatMarker[];
+}
+
+export interface SeekMeasureMarker {
+  number: number;
+  leftPct: string;
+}
+
+export interface SeekHitMarker {
+  id: string;
+  leftPct: string;
+  type: HitType;
+}
+
+const BEAT_WIDTH = 100;
 const RELIEF_MS = 350;
 
 @Component({
@@ -35,23 +66,35 @@ const RELIEF_MS = 350;
   templateUrl: './midi-timeline.html',
   styleUrl: './midi-timeline.scss',
 })
-export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
+export class MidiTimeline implements AfterViewInit, OnDestroy {
+  protected readonly Math = Math;
+
   @ViewChild('scrollContainer') scrollContainerRef!: ElementRef<HTMLDivElement>;
   @ViewChild('seekBar') seekBarRef!: ElementRef<HTMLDivElement>;
   @ViewChild('volumeSlider') volumeSliderRef?: ElementRef<HTMLDivElement>;
 
   readonly data = input<ReferenciaTimelineResponse | null>(null);
+  readonly performanceData = input<AnaliseResponse | null>(null);
+  readonly audioUrl = input<string | null>(null);
+
+  readonly isPerformanceAnalysis = computed(() => !!this.performanceData());
+  readonly isMetronomeActive = signal(false);
 
   readonly volume = signal(1.0);
   readonly isMuted = signal(false);
   private previousVolume = 1.0;
 
   readonly effectiveVolume = computed(() => (this.isMuted() ? 0 : this.volume()));
-  readonly volumePct = computed(() => (this.effectiveVolume() * 100) + '%');
-  readonly hasAudio = computed(() => !!this.data()?.caminho_audio?.trim());
+  readonly volumePct = computed(() => this.effectiveVolume() * 100 + '%');
+  readonly hasAudio = computed(() => {
+    const customAudio = this.audioUrl()?.trim();
+    const refAudio = this.data()?.caminho_audio?.trim();
+    return !!(customAudio || refAudio);
+  });
 
   readonly resolvedAudioUrl = computed(() => {
-    const raw = this.data()?.caminho_audio?.trim();
+    const customAudio = this.audioUrl()?.trim();
+    const raw = customAudio || this.data()?.caminho_audio?.trim();
     if (!raw) return '';
 
     if (
@@ -71,15 +114,17 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
   private currentAudioUrl = '';
   private readonly audioDurationMs = signal<number>(0);
 
-  private audioBaseTime = 0;
-  private audioBasePerf = 0;
-
-  readonly cellWidth = CELL_WIDTH;
-
   readonly effectiveBpm = computed(() => this.data()?.bpm ?? 120);
   readonly effectiveCompasso = computed(() => this.data()?.compasso ?? '4/4');
   readonly effectiveDuracaoMs = computed(() => this.data()?.duracao_ms ?? 0);
   readonly effectiveNotas = computed(() => this.data()?.notas ?? []);
+  readonly effectiveOffsetMs = computed(() => this.performanceData()?.offset_ms ?? 0);
+
+  readonly beatWidth = BEAT_WIDTH;
+  readonly reliefMs = RELIEF_MS;
+  readonly msPerBeat = computed(() => 60000 / this.effectiveBpm());
+  readonly pxPerMs = computed(() => BEAT_WIDTH / this.msPerBeat());
+  readonly reliefPx = computed(() => RELIEF_MS * this.pxPerMs());
 
   readonly beatsPerMeasure = computed(() => {
     const comp = this.effectiveCompasso();
@@ -87,55 +132,183 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     return parseInt(parts[0], 10) || 4;
   });
 
-  readonly subdivsPerBeat = 2;
-  readonly subdivsPerMeasure = computed(() => this.beatsPerMeasure() * this.subdivsPerBeat);
-  readonly msPerSubdiv = computed(() => 60000 / this.effectiveBpm() / this.subdivsPerBeat);
+  readonly msPerMeasure = computed(() => this.beatsPerMeasure() * this.msPerBeat());
+  readonly measureWidthPx = computed(() => this.beatsPerMeasure() * BEAT_WIDTH);
+
+  private getAudioTimeForTimelineMs(timelineMs: number): number {
+    const offset = this.effectiveOffsetMs();
+    const audioMs = timelineMs - RELIEF_MS + offset;
+    return audioMs / 1000;
+  }
 
   readonly totalDurationMs = computed(() => {
-    const dur = this.effectiveDuracaoMs();
-    if (dur > 0) return dur + RELIEF_MS;
-    const aDur = this.audioDurationMs();
-    if (aDur > 0) return aDur + RELIEF_MS;
+    let maxNoteMs = 0;
     const notas = this.effectiveNotas();
     if (notas.length > 0) {
-      const maxTempo = Math.max(...notas.map((n) => n.tempo));
-      const msPerMeasure = this.subdivsPerMeasure() * this.msPerSubdiv();
-      return (Math.ceil(maxTempo / msPerMeasure) * msPerMeasure || msPerMeasure) + RELIEF_MS;
+      maxNoteMs = Math.max(...notas.map((n) => n.tempo));
     }
-    return (8 * this.subdivsPerMeasure() * this.msPerSubdiv()) + RELIEF_MS;
+
+    const perf = this.performanceData();
+    if (perf && perf.comparacoes_notas && perf.comparacoes_notas.length > 0) {
+      for (const comp of perf.comparacoes_notas) {
+        const isMiss = comp.status === 'miss' || comp.status === 'missed';
+        const ev = isMiss ? comp.referencia : (comp.performance ?? comp.referencia);
+        if (ev && ev.tempo > maxNoteMs) {
+          maxNoteMs = ev.tempo;
+        }
+      }
+    }
+
+    const dur = this.effectiveDuracaoMs();
+    const msMeasure = this.msPerMeasure();
+
+    let contentMs = 0;
+    if (maxNoteMs > 0) {
+      if (dur > 0 && dur >= maxNoteMs && (dur - maxNoteMs) <= msMeasure * 1.5) {
+        contentMs = dur;
+      } else {
+        contentMs = maxNoteMs;
+      }
+    } else if (dur > 0) {
+      contentMs = dur;
+    } else {
+      const aDur = this.audioDurationMs();
+      contentMs = aDur > 0 ? aDur : 4 * msMeasure;
+    }
+
+    const numMeasures = Math.max(1, Math.ceil(contentMs / msMeasure));
+    return RELIEF_MS + numMeasures * msMeasure;
   });
 
-  readonly totalSteps = computed(() => {
-    return Math.max(1, Math.ceil(this.totalDurationMs() / this.msPerSubdiv()));
-  });
+  readonly canvasWidth = computed(() => Math.ceil(this.totalDurationMs() * this.pxPerMs()));
 
-  readonly totalMeasures = computed(() => {
-    return Math.max(1, Math.ceil(this.totalSteps() / this.subdivsPerMeasure()));
-  });
+  readonly measures = computed<MeasureInfo[]>(() => {
+    const msPerMeas = this.msPerMeasure();
+    const beats = this.beatsPerMeasure();
+    const pxPerMs = this.pxPerMs();
+    const reliefPx = RELIEF_MS * pxPerMs;
+    const measureW = this.measureWidthPx();
+    const beatW = BEAT_WIDTH;
 
-  readonly canvasWidth = computed(() => this.totalSteps() * this.cellWidth);
-  readonly steps = computed(() => Array.from({ length: this.totalSteps() }, (_, i) => i));
+    const totalMusicMs = Math.max(0, this.totalDurationMs() - RELIEF_MS);
+    const count = Math.max(1, Math.ceil(totalMusicMs / msPerMeas));
+
+    const list: MeasureInfo[] = [];
+    for (let i = 0; i < count; i++) {
+      const mLeftPx = reliefPx + i * measureW;
+      const beatList: BeatMarker[] = [];
+      for (let b = 0; b < beats; b++) {
+        beatList.push({
+          number: b + 1,
+          leftPx: b * beatW,
+        });
+      }
+      list.push({
+        number: i + 1,
+        leftPx: mLeftPx,
+        widthPx: measureW,
+        beats: beatList,
+      });
+    }
+    return list;
+  });
 
   readonly instruments = computed<Instrument[]>(() => {
-    const notas = this.effectiveNotas();
-    const msPerSub = this.msPerSubdiv();
+    const pxPerMs = this.pxPerMs();
 
     const hihatHits: MidiHit[] = [];
     const snareHits: MidiHit[] = [];
     const kickHits: MidiHit[] = [];
 
-    for (const nota of notas) {
-      const tempoComAlivio = nota.tempo + RELIEF_MS;
-      const step = Math.round(tempoComAlivio / msPerSub);
-      const comp = (nota.componente || '').toLowerCase();
-
+    const addHit = (compName: string, hit: MidiHit) => {
+      const comp = (compName || '').toLowerCase();
       if (comp === 'chimbal' || comp === 'hihat') {
-        hihatHits.push({ step });
+        hihatHits.push(hit);
       } else if (comp === 'caixa' || comp === 'snare') {
-        snareHits.push({ step });
+        snareHits.push(hit);
       } else if (comp === 'bumbo' || comp === 'kick') {
-        kickHits.push({ step });
+        kickHits.push(hit);
       }
+    };
+
+    const perf = this.performanceData();
+    if (perf && perf.comparacoes_notas && perf.comparacoes_notas.length > 0) {
+      const LIMIAR_NO_TEMPO_MS = 18;
+
+      perf.comparacoes_notas.forEach((comp, index) => {
+        const isMiss = comp.status === 'miss' || comp.status === 'missed';
+        const evento = isMiss ? comp.referencia : (comp.performance ?? comp.referencia);
+
+        if (!evento) return;
+
+        const timelineMs = evento.tempo + RELIEF_MS;
+        const xPx = timelineMs * pxPerMs;
+        const desvio = comp.desvio_de_timing;
+
+        let targetXPx: number | undefined;
+        if (
+          comp.referencia &&
+          !isMiss &&
+          desvio !== null &&
+          desvio !== undefined &&
+          Math.abs(desvio) > 0
+        ) {
+          targetXPx = (comp.referencia.tempo + RELIEF_MS) * pxPerMs;
+        }
+
+        let type: HitType = 'on-time';
+        let tooltip = 'No tempo';
+
+        if (isMiss) {
+          type = 'miss';
+          tooltip = 'Nota não tocada';
+        } else if (comp.status === 'extra') {
+          type = 'extra';
+          tooltip = 'Nota extra';
+        } else {
+          if (desvio !== null && desvio !== undefined) {
+            const absDesvio = Math.abs(desvio);
+            const sinal = desvio > 0 ? '+' : '';
+            const msStr = `${sinal}${Math.round(desvio)}ms`;
+
+            if (absDesvio > LIMIAR_NO_TEMPO_MS) {
+              type = 'deviation';
+              const direcao = desvio < 0 ? 'adiantada' : 'atrasada';
+              if (absDesvio < 30) {
+                tooltip = `Levemente ${direcao} (${msStr})`;
+              } else {
+                const capitalizada = desvio < 0 ? 'Adiantada' : 'Atrasada';
+                tooltip = `${capitalizada} (${msStr})`;
+              }
+            } else {
+              type = 'on-time';
+              tooltip = `No tempo (${msStr})`;
+            }
+          }
+        }
+
+        addHit(evento.componente, {
+          id: `${evento.componente}-${index}-${evento.tempo}`,
+          xPx,
+          tempoMs: evento.tempo,
+          type,
+          desvioMs: desvio ?? undefined,
+          tooltip,
+          targetXPx,
+        });
+      });
+    } else {
+      const notas = this.effectiveNotas();
+      notas.forEach((nota, index) => {
+        const timelineMs = nota.tempo + RELIEF_MS;
+        const xPx = timelineMs * pxPerMs;
+        addHit(nota.componente, {
+          id: `${nota.componente}-${index}-${nota.tempo}`,
+          xPx,
+          tempoMs: nota.tempo,
+          type: 'reference',
+        });
+      });
     }
 
     return [
@@ -152,8 +325,8 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     const total = this.totalDurationMs();
     return total > 0 ? this.currentTimeMs() / total : 0;
   });
-  readonly playheadX = computed(() => this.progress() * this.canvasWidth());
-  readonly currentStep = computed(() => Math.floor(this.currentTimeMs() / this.msPerSubdiv()));
+
+  readonly playheadX = computed(() => this.currentTimeMs() * this.pxPerMs());
   readonly seekPct = computed(() => this.progress() * 100 + '%');
 
   readonly formattedCurrentTime = computed(() => this.formatTime(this.currentTimeMs()));
@@ -163,11 +336,41 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
   readonly playheadScreenX = signal(0);
 
   private cachedViewportW = 0;
-
   private animFrameId: number | null = null;
   private lastFrameTime = 0;
-
   private isDraggingSeek = false;
+  private audioCtx: AudioContext | null = null;
+  private nextBeatIndex = 0;
+
+  readonly seekBarMeasures = computed<SeekMeasureMarker[]>(() => {
+    const totalMs = this.totalDurationMs();
+    if (totalMs <= 0) return [];
+    return this.measures().map((m) => {
+      const measMs = RELIEF_MS + (m.number - 1) * this.msPerMeasure();
+      return {
+        number: m.number,
+        leftPct: (measMs / totalMs) * 100 + '%',
+      };
+    });
+  });
+
+  readonly seekHitMarkers = computed<SeekHitMarker[]>(() => {
+    const totalMs = this.totalDurationMs();
+    if (totalMs <= 0) return [];
+    const list: SeekHitMarker[] = [];
+    for (const inst of this.instruments()) {
+      for (const hit of inst.hits) {
+        const timelineMs = hit.tempoMs + RELIEF_MS;
+        const pct = Math.max(0, Math.min(100, (timelineMs / totalMs) * 100));
+        list.push({
+          id: hit.id,
+          leftPct: pct + '%',
+          type: hit.type,
+        });
+      }
+    }
+    return list;
+  });
 
   constructor() {
     effect(() => {
@@ -176,19 +379,21 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngOnInit(): void {}
-
   ngAfterViewInit(): void {
     this.updateViewportWidth();
     this.updateScrollAndPlayhead();
   }
 
   ngOnDestroy(): void {
-    this.stopPlayback();
+    this.pausePlayback();
     if (this.audio) {
       this.audio.pause();
       this.audio.src = '';
       this.audio = null;
+    }
+    if (this.audioCtx) {
+      this.audioCtx.close().catch(() => {});
+      this.audioCtx = null;
     }
   }
 
@@ -230,61 +435,27 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    this.audio.addEventListener('play', () => {
-      if (this.audio) {
-        this.audioBaseTime = this.audio.currentTime * 1000 + RELIEF_MS;
-        this.audioBasePerf = performance.now();
-      }
-    });
-
-    this.audio.addEventListener('timeupdate', () => {
-      if (this.audio && !this.audio.paused && !this.isDraggingSeek) {
-        const audioMs = this.audio.currentTime * 1000;
-        const curMs = audioMs + RELIEF_MS;
-        const estimatedMs = this.audioBaseTime + (performance.now() - this.audioBasePerf);
-        if (Math.abs(curMs - estimatedMs) > 60) {
-          this.audioBaseTime = curMs;
-          this.audioBasePerf = performance.now();
+    this.audio.addEventListener(
+      'canplay',
+      () => {
+        if (this.audio && !this.isPlaying() && this.currentTimeMs() === 0) {
+          this.setAudioPosition(this.getAudioTimeForTimelineMs(0));
         }
-      }
-    });
+      },
+      { once: true }
+    );
 
     this.audio.addEventListener('ended', () => {
-      this.pausePlayback();
-      this.seekTo(0);
-    });
-
-    this.audio.addEventListener('error', (e) => {
-      console.warn('Áudio não disponível ou erro ao carregar. Usando timer virtual.', e);
-      if (this.audio) {
-        this.audio = null;
-        this.audioDurationMs.set(0);
+      if (this.currentTimeMs() >= this.totalDurationMs() - 500) {
+        this.pausePlayback();
+        this.seekTo(0);
       }
     });
-  }
 
-  isMeasureStart(step: number): boolean {
-    return step % this.subdivsPerMeasure() === 0;
-  }
-
-  getHitAt(instrument: Instrument, step: number): MidiHit | undefined {
-    return instrument.hits.find((h) => h.step === step);
-  }
-
-  seekBarMeasures(): number[] {
-    return Array.from({ length: this.totalMeasures() }, (_, i) => i);
-  }
-
-  measureLeftPct(index: number): string {
-    return (index / this.totalMeasures()) * 100 + '%';
-  }
-
-  seekTickHeight(step: number): string {
-    let count = 0;
-    for (const inst of this.instruments()) {
-      if (inst.hits.some((h) => h.step === step)) count++;
-    }
-    return Math.max(2, count * 4) + 'px';
+    this.audio.addEventListener('error', () => {
+      const err = this.audio?.error;
+      console.warn('Erro no elemento de áudio:', err?.code, err?.message);
+    });
   }
 
   toggleMute(): void {
@@ -361,29 +532,47 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     this.seekTo(this.totalDurationMs());
   }
 
+  private setAudioPosition(targetSec: number): void {
+    if (!this.audio) return;
+
+    if (targetSec < 0) {
+      if (!this.audio.paused) {
+        this.audio.pause();
+      }
+      this.audio.currentTime = 0;
+    } else {
+      const safeTargetSec = Math.max(0, targetSec);
+      if (this.audio.readyState >= 1) {
+        if (Math.abs(this.audio.currentTime - safeTargetSec) > 0.05) {
+          this.audio.currentTime = safeTargetSec;
+        }
+      } else {
+        this.audio.addEventListener(
+          'loadedmetadata',
+          () => {
+            if (this.audio) {
+              this.audio.currentTime = safeTargetSec;
+            }
+          },
+          { once: true }
+        );
+      }
+    }
+  }
+
   seekTo(ms: number): void {
     const clamped = Math.max(0, Math.min(this.totalDurationMs(), ms));
     this.currentTimeMs.set(clamped);
-
-    const now = performance.now();
-    this.audioBaseTime = clamped;
-    this.audioBasePerf = now;
-    this.lastFrameTime = now;
+    this.lastFrameTime = performance.now();
+    this.updateNextBeatIndex(clamped);
 
     if (this.audio) {
-      if (clamped < RELIEF_MS) {
-        if (!this.audio.paused) {
-          this.audio.pause();
-        }
-        this.audio.currentTime = 0;
-      } else {
-        const targetSec = (clamped - RELIEF_MS) / 1000;
-        if (Math.abs(this.audio.currentTime - targetSec) > 0.05) {
-          this.audio.currentTime = targetSec;
-        }
-        if (this.isPlaying() && this.audio.paused) {
-          this.audio.play().catch((err) => console.warn(err));
-        }
+      const targetSec = this.getAudioTimeForTimelineMs(clamped);
+      this.setAudioPosition(targetSec);
+      if (this.isPlaying() && targetSec >= 0 && this.audio.paused) {
+        this.audio.play().catch((err) => {
+          if (err.name !== 'AbortError') console.warn('Erro ao reproduzir áudio:', err);
+        });
       }
     }
 
@@ -395,25 +584,21 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
       this.seekTo(0);
     }
     this.isPlaying.set(true);
+    this.lastFrameTime = performance.now();
 
-    const now = performance.now();
-    this.lastFrameTime = now;
-    this.audioBaseTime = this.currentTimeMs();
-    this.audioBasePerf = now;
+    if (this.isMetronomeActive()) {
+      this.resumeAudioContext();
+    }
+    this.updateNextBeatIndex(this.currentTimeMs());
 
     if (this.audio) {
-      if (this.currentTimeMs() < RELIEF_MS) {
-        this.audio.pause();
-        this.audio.currentTime = 0;
-      } else {
-        const targetSec = (this.currentTimeMs() - RELIEF_MS) / 1000;
-        if (Math.abs(this.audio.currentTime - targetSec) > 0.3) {
-          this.audio.currentTime = targetSec;
-        }
-
+      const targetSec = this.getAudioTimeForTimelineMs(this.currentTimeMs());
+      this.setAudioPosition(targetSec);
+      if (targetSec >= 0) {
         this.audio.play().catch((err) => {
-          console.warn('Erro ao reproduzir áudio (usando timer virtual):', err);
-          this.audio = null;
+          if (err.name !== 'AbortError') {
+            console.warn('Erro ao reproduzir áudio:', err);
+          }
         });
       }
     }
@@ -424,14 +609,8 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
   private pausePlayback(): void {
     this.isPlaying.set(false);
 
-    if (this.audio) {
-      if (!this.audio.paused) {
-        this.audio.pause();
-      }
-      if (this.currentTimeMs() >= RELIEF_MS && Number.isFinite(this.audio.currentTime)) {
-        this.currentTimeMs.set(this.audio.currentTime * 1000 + RELIEF_MS);
-        this.updateScrollAndPlayhead();
-      }
+    if (this.audio && !this.audio.paused) {
+      this.audio.pause();
     }
 
     if (this.animFrameId !== null) {
@@ -440,56 +619,63 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private stopPlayback(): void {
-    this.pausePlayback();
-  }
-
   private tick = (): void => {
     if (!this.isPlaying()) return;
 
     if (!this.isDraggingSeek) {
-      let nowMs: number;
+      const now = performance.now();
+      const delta = now - this.lastFrameTime;
+      this.lastFrameTime = now;
 
-      if (this.currentTimeMs() < RELIEF_MS) {
-        const now = performance.now();
-        const delta = now - this.lastFrameTime;
-        this.lastFrameTime = now;
-        nowMs = this.currentTimeMs() + delta;
+      const currentMs = this.currentTimeMs();
+      const nextMs = currentMs + delta;
 
-        if (nowMs >= RELIEF_MS && this.audio) {
-          const elapsedSinceReliefMs = nowMs - RELIEF_MS;
-          this.audio.currentTime = Math.max(0, elapsedSinceReliefMs / 1000);
-          this.audioBaseTime = nowMs;
-          this.audioBasePerf = performance.now();
-          this.audio.play().catch((err) => {
-            console.warn('Erro ao iniciar áudio pós-alívio:', err);
-          });
-        }
-      } else if (this.audio && !this.audio.paused) {
-        nowMs = this.audioBaseTime + (performance.now() - this.audioBasePerf);
+      if (nextMs >= this.totalDurationMs()) {
+        this.currentTimeMs.set(this.totalDurationMs());
+        this.updateScrollAndPlayhead();
+        this.pausePlayback();
+        this.seekTo(0);
+        return;
+      }
 
-        if (this.audio.ended || nowMs >= this.totalDurationMs()) {
-          this.pausePlayback();
-          this.seekTo(0);
-          return;
-        }
-      } else {
-        const now = performance.now();
-        const delta = now - this.lastFrameTime;
-        this.lastFrameTime = now;
-        nowMs = this.currentTimeMs() + delta;
+      this.currentTimeMs.set(nextMs);
+      this.updateScrollAndPlayhead();
 
-        if (nowMs >= this.totalDurationMs()) {
-          this.currentTimeMs.set(this.totalDurationMs());
-          this.updateScrollAndPlayhead();
-          this.pausePlayback();
-          this.seekTo(0);
-          return;
+      if (this.isMetronomeActive()) {
+        const msPerBeat = this.msPerBeat();
+        const beatsInMeasure = this.beatsPerMeasure();
+        const totalMs = this.totalDurationMs();
+
+        while (true) {
+          const beatTimeMs = RELIEF_MS + this.nextBeatIndex * msPerBeat;
+          if (beatTimeMs > totalMs || beatTimeMs > nextMs) {
+            break;
+          }
+
+          if (beatTimeMs >= currentMs) {
+            const delayMs = beatTimeMs - currentMs;
+            const delaySec = Math.max(0, delayMs / 1000);
+            const isDownbeat = this.nextBeatIndex % beatsInMeasure === 0;
+            this.scheduleMetronomeClick(isDownbeat, delaySec);
+          }
+
+          this.nextBeatIndex++;
         }
       }
 
-      this.currentTimeMs.set(nowMs);
-      this.updateScrollAndPlayhead();
+      if (this.audio) {
+        const prevTargetSec = this.getAudioTimeForTimelineMs(currentMs);
+        const nextTargetSec = this.getAudioTimeForTimelineMs(nextMs);
+
+        if (prevTargetSec < 0 && nextTargetSec >= 0) {
+          this.audio.currentTime = Math.max(0, nextTargetSec);
+          this.audio.play().catch((err) => {
+            if (err.name !== 'AbortError') {
+              console.warn('Erro ao iniciar áudio pós-espera:', err);
+            }
+          });
+        }
+      }
     }
 
     if (this.isPlaying()) {
@@ -516,8 +702,8 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
 
   onSeekMouseDown(event: MouseEvent): void {
     const wasPlaying = this.isPlaying();
-    if (wasPlaying && this.audio) {
-      this.audio.pause();
+    if (wasPlaying) {
+      this.pausePlayback();
     }
 
     this.isDraggingSeek = true;
@@ -526,11 +712,11 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     const onMove = (e: MouseEvent) => this.seekFromMouseEvent(e);
     const onUp = () => {
       this.isDraggingSeek = false;
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
       if (wasPlaying) {
         this.startPlayback();
       }
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
     };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
@@ -542,7 +728,7 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
 
     const rect = bar.getBoundingClientRect();
     const x = Math.max(0, Math.min(event.clientX - rect.left, rect.width));
-    const ratio = x / rect.width;
+    const ratio = rect.width > 0 ? x / rect.width : 0;
     this.seekTo(ratio * this.totalDurationMs());
   }
 
@@ -554,10 +740,10 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
         this.togglePlay();
         break;
       case 'ArrowLeft':
-        this.seekTo(this.currentTimeMs() - this.msPerSubdiv() * 2);
+        this.seekTo(this.currentTimeMs() - this.msPerBeat());
         break;
       case 'ArrowRight':
-        this.seekTo(this.currentTimeMs() + this.msPerSubdiv() * 2);
+        this.seekTo(this.currentTimeMs() + this.msPerBeat());
         break;
       case 'Home':
         this.rewind();
@@ -568,8 +754,74 @@ export class MidiTimeline implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  toggleMetronome(): void {
+    const next = !this.isMetronomeActive();
+    this.isMetronomeActive.set(next);
+    if (next) {
+      this.resumeAudioContext();
+      this.updateNextBeatIndex(this.currentTimeMs());
+    }
+  }
+
+  private resumeAudioContext(): void {
+    try {
+      if (!this.audioCtx) {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContextClass) {
+          this.audioCtx = new AudioContextClass();
+        }
+      }
+      if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        this.audioCtx.resume();
+      }
+    } catch (e) {
+      console.warn('Erro ao inicializar AudioContext para metrônomo:', e);
+    }
+  }
+
+  private updateNextBeatIndex(ms: number): void {
+    if (ms < RELIEF_MS) {
+      this.nextBeatIndex = 0;
+    } else {
+      const msPerBeat = this.msPerBeat();
+      this.nextBeatIndex = Math.ceil((ms - RELIEF_MS) / msPerBeat);
+    }
+  }
+
+  private scheduleMetronomeClick(isDownbeat: boolean, delaySec: number): void {
+    try {
+      this.resumeAudioContext();
+      if (!this.audioCtx) return;
+
+      const startTime = this.audioCtx.currentTime + delaySec;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
+
+      osc.type = 'sine';
+
+
+      const freq = isDownbeat ? 880 : 660;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      const peakVolume = isDownbeat ? 0.30 : 0.20;
+      const duration = 0.035;
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peakVolume, startTime + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.005);
+    } catch (e) {
+      console.warn('Erro ao agendar clique do metrônomo:', e);
+    }
+  }
+
   private formatTime(ms: number): string {
-    const totalSec = ms / 1000;
+    const totalSec = Math.max(0, ms) / 1000;
     const min = Math.floor(totalSec / 60);
     const sec = Math.floor(totalSec % 60);
     const dec = Math.floor((totalSec % 1) * 10);

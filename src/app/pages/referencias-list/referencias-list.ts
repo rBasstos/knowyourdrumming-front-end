@@ -10,6 +10,7 @@ import { MatRippleModule } from '@angular/material/core';
 
 import { Referencia, ReferenciaTimelineResponse } from '../../models/referencia.model';
 import { ReferenciaService } from '../../services/referencia';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-referencias-list',
@@ -44,6 +45,7 @@ import { ReferenciaService } from '../../services/referencia';
 })
 export class ReferenciasList implements OnInit {
   private readonly referenciaService = inject(ReferenciaService);
+  private router = inject(Router)
 
   referencias = signal<Referencia[]>([]);
   busca = signal('');
@@ -94,6 +96,6 @@ export class ReferenciasList implements OnInit {
   }
 
   selecionarReferencia(ref: Referencia): void {
-    console.log('Referência selecionada:', ref);
+    this.router.navigate(['/upload', ref.id])
   }
 }

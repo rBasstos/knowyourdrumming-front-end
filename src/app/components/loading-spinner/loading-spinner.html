@@ -1,0 +1,21 @@
+<div class="spinner-container" role="status" aria-live="polite">
+  <div class="spinner-visual">
+    <div class="spinner-ring"></div>
+    <div class="spinner-glow"></div>
+    <div class="spinner-core">
+      <div class="audio-bars">
+        <span class="bar bar-1"></span>
+        <span class="bar bar-2"></span>
+        <span class="bar bar-3"></span>
+        <span class="bar bar-4"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="spinner-text">
+    <h3 class="spinner-title">{{ message() }}</h3>
+    @if (submessage()) {
+      <p class="spinner-submessage">{{ submessage() }}</p>
+    }
+  </div>
+</div>

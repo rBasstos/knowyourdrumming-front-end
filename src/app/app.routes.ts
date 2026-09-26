@@ -7,5 +7,8 @@ import { PerformanceUpload } from './pages/performance-upload/performance-upload
 export const routes: Routes = [
   { path: '', component: ReferenciasList },
   { path: 'referencias-list', component: ReferenciasList },
-  { path: 'upload', component: PerformanceUpload },
+  {
+    path: 'upload/:refId',
+    component: PerformanceUpload
+  }
 ];
