@@ -103,5 +103,20 @@
     </div>
   </div>
 
+  @if (formattedFeedback(); as feedback) {
+    <div class="feedback-card">
+      <div class="feedback-header">
+        <div class="feedback-icon-wrapper">
+          <mat-icon>feedback</mat-icon>
+        </div>
+        <div class="feedback-title-group">
+          <h3 class="feedback-title">Feedback da Performance</h3>
+        </div>
+      </div>
+
+      <div class="feedback-content" [innerHTML]="feedback"></div>
+    </div>
+  }
+
   <midi-timeline [data]="trilhaData()" [performanceData]="performanceData()" [audioUrl]="audioUrl()"></midi-timeline>
 </div>

@@ -25,4 +25,24 @@ describe('PerformanceResult', () => {
     fixture.detectChanges();
     expect(component.scoreFinalOffset()).toBeCloseTo(component.largeCircumference * 0.5, 1);
   });
+
+  it('should format **bold** text in feedback into <strong> tags', () => {
+    fixture.componentRef.setInput('performanceData', {
+      overall_acuracia_pct: 90,
+      overall_timing_score: 85,
+      overall_dinamica_score: 80,
+      overall_dinamica_rms: 0.1,
+      overall_score: 85,
+      offset_ms: 10,
+      total_notas_referencia: 100,
+      total_notas_performance: 100,
+      metricas_por_componente: [],
+      padroes_de_erro: [],
+      comparacoes_notas: [],
+      feedback: 'O bumbo com **+37 ms** desacelerou.',
+    });
+    fixture.detectChanges();
+
+    expect(component.formattedFeedback()).toContain('<strong>+37 ms</strong>');
+  });
 });

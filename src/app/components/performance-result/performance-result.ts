@@ -53,6 +53,20 @@ export class PerformanceResult implements OnInit {
     return this.smallCircumference * (1 - val / 100);
   });
 
+  readonly formattedFeedback = computed(() => {
+    const raw = this.performanceData()?.feedback;
+    if (!raw) return '';
+
+    const escaped = raw
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    return escaped
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+  });
+
   ngOnInit(): void {
     setTimeout(() => {
       this.animated.set(true);
