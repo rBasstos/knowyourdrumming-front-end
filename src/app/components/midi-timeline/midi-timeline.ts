@@ -57,7 +57,7 @@ export interface SeekHitMarker {
   type: HitType;
 }
 
-const BEAT_WIDTH = 100;
+const BEAT_WIDTH = 150;
 const RELIEF_MS = 350;
 
 @Component({

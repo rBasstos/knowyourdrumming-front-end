@@ -1,6 +1,6 @@
 :host {
   display: block;
-  min-height: calc(100vh / 1.5);
+  min-height: 100vh;
   background: var(--bg-page);
   box-sizing: border-box;
 }
@@ -8,7 +8,7 @@
 .page-container {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh / 1.5);
+  min-height: 100vh;
   padding: 1.5rem 2.5rem;
   gap: 1.25rem;
   box-sizing: border-box;
@@ -54,7 +54,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.35rem 0.85rem;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid transparent;
 
   &.bpm {
@@ -79,15 +79,15 @@
   font-size: 0.9rem;
   font-weight: 500;
   padding: 0.5rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 15px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-light);
   transition: all 0.2s;
 
   mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 27px;
+    width: 27px;
+    height: 27px;
   }
 
   &:hover {
@@ -108,9 +108,9 @@
 
 .upload-card {
   width: 100%;
-  max-width: 380px;
+  max-width: 570px;
   background: var(--bg-card);
-  border-radius: 18px;
+  border-radius: 27px;
   border: 1px solid var(--card-border);
   padding: 1.85rem 2rem;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -155,9 +155,9 @@
   align-items: center;
 
   .upload-icon {
-    font-size: 38px;
-    width: 38px;
-    height: 38px;
+    font-size: 57px;
+    width: 57px;
+    height: 57px;
     color: var(--cyan-accent);
     transition: transform 0.2s ease, color 0.2s ease;
   }
@@ -223,25 +223,25 @@
   gap: 0.85rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 0.85rem 1rem;
   box-sizing: border-box;
 
   .file-icon-badge {
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
+    width: 63px;
+    height: 63px;
+    min-width: 63px;
     background: rgba(56, 189, 248, 0.15);
-    border-radius: 10px;
+    border-radius: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--cyan-accent);
 
     mat-icon {
-      font-size: 24px;
-      width: 24px;
-      height: 24px;
+      font-size: 36px;
+      width: 36px;
+      height: 36px;
     }
   }
 
@@ -278,9 +278,9 @@
     transition: all 0.2s;
 
     mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
+      font-size: 30px;
+      width: 30px;
+      height: 30px;
     }
 
     &:hover {
@@ -302,7 +302,7 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.65rem 1rem;
-    border-radius: 10px;
+    border-radius: 15px;
     background: var(--cyan-accent);
     border: none;
     color: #0f1117;
@@ -313,9 +313,9 @@
     transition: all 0.2s;
 
     mat-icon {
-      font-size: 18px;
-      width: 18px;
-      height: 18px;
+      font-size: 27px;
+      width: 27px;
+      height: 27px;
       transition: transform 0.2s;
     }
 
@@ -336,7 +336,7 @@
   gap: 0.5rem;
   margin-top: 1rem;
   padding: 0.6rem 0.8rem;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(248, 113, 113, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.3);
   color: #fca5a5;
@@ -345,14 +345,14 @@
   box-sizing: border-box;
 
   mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 27px;
+    width: 27px;
+    height: 27px;
     color: var(--accent-red);
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1152px) {
   .page-container {
     padding: 1rem;
     gap: 1.25rem;

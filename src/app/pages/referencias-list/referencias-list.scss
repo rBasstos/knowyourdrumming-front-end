@@ -1,6 +1,6 @@
 :host {
   display: block;
-  min-height: calc(100vh / 1.5);
+  min-height: 100vh;
   background: var(--bg-page);
   padding: 2rem 2.5rem;
   box-sizing: border-box;
@@ -17,10 +17,10 @@
 }
 
 .logo-icon {
-  width: 48px;
-  height: 48px;
+  width: 72px;
+  height: 72px;
   background: var(--number-bg);
-  border-radius: 12px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,7 +55,7 @@
 
     ::ng-deep .mat-mdc-text-field-wrapper {
       background: var(--bg-card);
-      border-radius: 12px;
+      border-radius: 18px;
     }
 
     ::ng-deep .mat-mdc-form-field-subscript-wrapper {
@@ -78,7 +78,7 @@
 .ref-card {
   cursor: pointer;
   background-color: var(--bg-card);
-  border-radius: 14px !important;
+  border-radius: 21px !important;
   border: 1px solid var(--mat-sys-outline-variant, rgba(255, 255, 255, 0.16)) !important;
   box-shadow: none !important;
   transition: all 0.25s ease;
@@ -99,11 +99,11 @@
 }
 
 .card-number {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
   background: var(--bg-page);
-  border-radius: 12px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -178,9 +178,9 @@
 
 .card-arrow {
   color: var(--text-muted);
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
+  font-size: 30px;
+  width: 30px;
+  height: 30px;
   transition: transform 0.2s ease;
 
   .ref-card:hover & {
@@ -198,9 +198,9 @@
   color: var(--text-muted);
 
   mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
+    font-size: 72px;
+    width: 72px;
+    height: 72px;
     margin-bottom: 1rem;
   }
 
@@ -209,7 +209,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1152px) {
   :host {
     padding: 1.5rem 1rem;
   }

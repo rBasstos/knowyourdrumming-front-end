@@ -27,7 +27,7 @@
 }
 
 html {
-  zoom: 1.5;
+  font-size: clamp(100%, 0.5rem + 0.75vw, 150%);
   @include mat.theme((
     color: (
       primary: mat.$cyan-palette,

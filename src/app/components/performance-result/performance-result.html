@@ -118,5 +118,30 @@
     </div>
   }
 
-  <midi-timeline [data]="trilhaData()" [performanceData]="performanceData()" [audioUrl]="audioUrl()"></midi-timeline>
+  <section class="performance-section">
+    <div class="performance-header">
+      <h3 class="performance-title">Sua Performance:</h3>
+
+      <div class="performance-legend">
+        <div class="legend-item">
+          <span class="legend-dot dot-on-time"></span>
+          <span class="legend-text">No tempo</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-deviation"></span>
+          <span class="legend-text">Fora do tempo</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-extra"></span>
+          <span class="legend-text">Nota extra</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot dot-miss"></span>
+          <span class="legend-text">Não tocada</span>
+        </div>
+      </div>
+    </div>
+
+    <midi-timeline [data]="trilhaData()" [performanceData]="performanceData()" [audioUrl]="audioUrl()"></midi-timeline>
+  </section>
 </div>
