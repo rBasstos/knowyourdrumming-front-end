@@ -1,4 +1,4 @@
-<div class="timeline-wrapper">
+<div class="timeline-wrapper" [style.--track-offset.px]="trackStartOffsetPx">
 
   <div class="grid-area">
     <div class="rows-viewport">
@@ -78,6 +78,14 @@
       </div>
 
     </div>
+
+    @if (countdownValue(); as count) {
+      <div class="countdown-overlay">
+        <div class="countdown-badge">
+          <span class="countdown-number">{{ count }}</span>
+        </div>
+      </div>
+    }
   </div>
 
   <div class="seek-bar-container">
@@ -134,12 +142,22 @@
 
     <div class="transport-center">
       <button
-        class="transport-btn play-btn"
-        [class.playing]="isPlaying()"
-        (click)="togglePlay()"
-        [title]="isPlaying() ? 'Parar' : 'Reproduzir'"
+        type="button"
+        class="transport-btn rewind-btn"
+        (click)="rewind()"
+        title="Voltar ao início"
       >
-        <mat-icon>{{ isPlaying() ? 'stop' : 'play_arrow' }}</mat-icon>
+        <mat-icon>skip_previous</mat-icon>
+      </button>
+
+      <button
+        type="button"
+        class="transport-btn play-btn"
+        [class.playing]="isPlaying() || isCountingDown()"
+        (click)="togglePlay()"
+        [title]="(isPlaying() || isCountingDown()) ? 'Parar' : 'Reproduzir'"
+      >
+        <mat-icon>{{ (isPlaying() || isCountingDown()) ? 'stop' : 'play_arrow' }}</mat-icon>
       </button>
 
       <button

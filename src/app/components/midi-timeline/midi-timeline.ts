@@ -58,7 +58,8 @@ export interface SeekHitMarker {
 }
 
 const BEAT_WIDTH = 150;
-const RELIEF_MS = 350;
+export const TRACK_START_OFFSET_PX = 150; // Alinhado com a primeira faixa vertical (BEAT_WIDTH)
+export const END_SILENCE_MEASURES = 0.5; 
 
 @Component({
   selector: 'midi-timeline',
@@ -68,6 +69,7 @@ const RELIEF_MS = 350;
 })
 export class MidiTimeline implements AfterViewInit, OnDestroy {
   protected readonly Math = Math;
+  readonly trackStartOffsetPx = TRACK_START_OFFSET_PX;
 
   @ViewChild('scrollContainer') scrollContainerRef!: ElementRef<HTMLDivElement>;
   @ViewChild('seekBar') seekBarRef!: ElementRef<HTMLDivElement>;
@@ -79,6 +81,11 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
 
   readonly isPerformanceAnalysis = computed(() => !!this.performanceData());
   readonly isMetronomeActive = signal(false);
+
+  readonly countdownValue = signal<number | null>(null);
+  readonly isCountingDown = computed(() => this.countdownValue() !== null);
+  private shouldCountdownOnNextPlay = true;
+  private countdownTimeouts: any[] = [];
 
   readonly volume = signal(1.0);
   readonly isMuted = signal(false);
@@ -121,10 +128,8 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
   readonly effectiveOffsetMs = computed(() => this.performanceData()?.offset_ms ?? 0);
 
   readonly beatWidth = BEAT_WIDTH;
-  readonly reliefMs = RELIEF_MS;
   readonly msPerBeat = computed(() => 60000 / this.effectiveBpm());
   readonly pxPerMs = computed(() => BEAT_WIDTH / this.msPerBeat());
-  readonly reliefPx = computed(() => RELIEF_MS * this.pxPerMs());
 
   readonly beatsPerMeasure = computed(() => {
     const comp = this.effectiveCompasso();
@@ -137,7 +142,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
 
   private getAudioTimeForTimelineMs(timelineMs: number): number {
     const offset = this.effectiveOffsetMs();
-    const audioMs = timelineMs - RELIEF_MS + offset;
+    const audioMs = timelineMs + offset;
     return audioMs / 1000;
   }
 
@@ -177,25 +182,25 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
     }
 
     const numMeasures = Math.max(1, Math.ceil(contentMs / msMeasure));
-    return RELIEF_MS + numMeasures * msMeasure;
+    return (numMeasures + END_SILENCE_MEASURES) * msMeasure;
   });
 
-  readonly canvasWidth = computed(() => Math.ceil(this.totalDurationMs() * this.pxPerMs()));
+  readonly canvasWidth = computed(
+    () => TRACK_START_OFFSET_PX + Math.ceil(this.totalDurationMs() * this.pxPerMs())
+  );
 
   readonly measures = computed<MeasureInfo[]>(() => {
     const msPerMeas = this.msPerMeasure();
     const beats = this.beatsPerMeasure();
-    const pxPerMs = this.pxPerMs();
-    const reliefPx = RELIEF_MS * pxPerMs;
     const measureW = this.measureWidthPx();
     const beatW = BEAT_WIDTH;
 
-    const totalMusicMs = Math.max(0, this.totalDurationMs() - RELIEF_MS);
+    const totalMusicMs = Math.max(0, this.totalDurationMs());
     const count = Math.max(1, Math.ceil(totalMusicMs / msPerMeas));
 
     const list: MeasureInfo[] = [];
     for (let i = 0; i < count; i++) {
-      const mLeftPx = reliefPx + i * measureW;
+      const mLeftPx = TRACK_START_OFFSET_PX + i * measureW;
       const beatList: BeatMarker[] = [];
       for (let b = 0; b < beats; b++) {
         beatList.push({
@@ -241,8 +246,8 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
 
         if (!evento) return;
 
-        const timelineMs = evento.tempo + RELIEF_MS;
-        const xPx = timelineMs * pxPerMs;
+        const timelineMs = evento.tempo;
+        const xPx = TRACK_START_OFFSET_PX + timelineMs * pxPerMs;
         const desvio = comp.desvio_de_timing;
 
         let targetXPx: number | undefined;
@@ -253,7 +258,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
           desvio !== undefined &&
           Math.abs(desvio) > 0
         ) {
-          targetXPx = (comp.referencia.tempo + RELIEF_MS) * pxPerMs;
+          targetXPx = TRACK_START_OFFSET_PX + comp.referencia.tempo * pxPerMs;
         }
 
         let type: HitType = 'on-time';
@@ -300,8 +305,8 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
     } else {
       const notas = this.effectiveNotas();
       notas.forEach((nota, index) => {
-        const timelineMs = nota.tempo + RELIEF_MS;
-        const xPx = timelineMs * pxPerMs;
+        const timelineMs = nota.tempo;
+        const xPx = TRACK_START_OFFSET_PX + timelineMs * pxPerMs;
         addHit(nota.componente, {
           id: `${nota.componente}-${index}-${nota.tempo}`,
           xPx,
@@ -346,7 +351,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
     const totalMs = this.totalDurationMs();
     if (totalMs <= 0) return [];
     return this.measures().map((m) => {
-      const measMs = RELIEF_MS + (m.number - 1) * this.msPerMeasure();
+      const measMs = (m.number - 1) * this.msPerMeasure();
       return {
         number: m.number,
         leftPct: (measMs / totalMs) * 100 + '%',
@@ -360,7 +365,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
     const list: SeekHitMarker[] = [];
     for (const inst of this.instruments()) {
       for (const hit of inst.hits) {
-        const timelineMs = hit.tempoMs + RELIEF_MS;
+        const timelineMs = hit.tempoMs;
         const pct = Math.max(0, Math.min(100, (timelineMs / totalMs) * 100));
         list.push({
           id: hit.id,
@@ -377,6 +382,13 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
       const url = this.resolvedAudioUrl();
       this.setupAudio(url);
     });
+
+    effect(() => {
+      this.data();
+      this.performanceData();
+      this.shouldCountdownOnNextPlay = true;
+      this.cancelCountdown();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -385,6 +397,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelCountdown();
     this.pausePlayback();
     if (this.audio) {
       this.audio.pause();
@@ -446,9 +459,9 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
     );
 
     this.audio.addEventListener('ended', () => {
-      if (this.currentTimeMs() >= this.totalDurationMs() - 500) {
+      if (this.currentTimeMs() >= this.totalDurationMs() - 100) {
         this.pausePlayback();
-        this.seekTo(0);
+        this.shouldCountdownOnNextPlay = true;
       }
     });
 
@@ -515,19 +528,89 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
   }
 
   togglePlay(): void {
+    if (this.isCountingDown()) {
+      this.cancelCountdown();
+      this.shouldCountdownOnNextPlay = true;
+      return;
+    }
+
     if (this.isPlaying()) {
       this.pausePlayback();
     } else {
-      this.startPlayback();
+      if (!this.isPerformanceAnalysis() && this.shouldCountdownOnNextPlay) {
+        this.startCountdown();
+      } else {
+        this.startPlayback();
+      }
     }
   }
 
+  cancelCountdown(): void {
+    for (const t of this.countdownTimeouts) {
+      clearTimeout(t);
+    }
+    this.countdownTimeouts = [];
+    this.countdownValue.set(null);
+  }
+
+  private startCountdown(): void {
+    this.cancelCountdown();
+    this.shouldCountdownOnNextPlay = false;
+
+    if (this.currentTimeMs() !== 0) {
+      this.seekTo(0);
+    }
+
+    if (this.isMetronomeActive()) {
+      this.resumeAudioContext();
+    }
+
+    const msPerBeat = this.msPerBeat();
+
+    this.countdownValue.set(4);
+    if (this.isMetronomeActive()) {
+      this.scheduleMetronomeClick(false, 0);
+    }
+
+    const t3 = setTimeout(() => {
+      this.countdownValue.set(3);
+      if (this.isMetronomeActive()) {
+        this.scheduleMetronomeClick(false, 0);
+      }
+    }, msPerBeat);
+
+    const t2 = setTimeout(() => {
+      this.countdownValue.set(2);
+      if (this.isMetronomeActive()) {
+        this.scheduleMetronomeClick(false, 0);
+      }
+    }, msPerBeat * 2);
+
+    const t1 = setTimeout(() => {
+      this.countdownValue.set(1);
+      if (this.isMetronomeActive()) {
+        this.scheduleMetronomeClick(false, 0);
+      }
+    }, msPerBeat * 3);
+
+    const tGo = setTimeout(() => {
+      this.countdownValue.set(null);
+      this.countdownTimeouts = [];
+      this.startPlayback();
+    }, msPerBeat * 4);
+
+    this.countdownTimeouts = [t3, t2, t1, tGo];
+  }
+
   rewind(): void {
+    this.cancelCountdown();
     this.pausePlayback();
     this.seekTo(0);
+    this.shouldCountdownOnNextPlay = true;
   }
 
   goToEnd(): void {
+    this.cancelCountdown();
     this.pausePlayback();
     this.seekTo(this.totalDurationMs());
   }
@@ -561,7 +644,15 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
   }
 
   seekTo(ms: number): void {
+    if (this.isCountingDown()) {
+      this.cancelCountdown();
+    }
+
     const clamped = Math.max(0, Math.min(this.totalDurationMs(), ms));
+    if (clamped > 0) {
+      this.shouldCountdownOnNextPlay = false;
+    }
+
     this.currentTimeMs.set(clamped);
     this.lastFrameTime = performance.now();
     this.updateNextBeatIndex(clamped);
@@ -634,7 +725,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
         this.currentTimeMs.set(this.totalDurationMs());
         this.updateScrollAndPlayhead();
         this.pausePlayback();
-        this.seekTo(0);
+        this.shouldCountdownOnNextPlay = true;
         return;
       }
 
@@ -647,7 +738,7 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
         const totalMs = this.totalDurationMs();
 
         while (true) {
-          const beatTimeMs = RELIEF_MS + this.nextBeatIndex * msPerBeat;
+          const beatTimeMs = this.nextBeatIndex * msPerBeat;
           if (beatTimeMs > totalMs || beatTimeMs > nextMs) {
             break;
           }
@@ -780,11 +871,11 @@ export class MidiTimeline implements AfterViewInit, OnDestroy {
   }
 
   private updateNextBeatIndex(ms: number): void {
-    if (ms < RELIEF_MS) {
+    if (ms <= 0) {
       this.nextBeatIndex = 0;
     } else {
       const msPerBeat = this.msPerBeat();
-      this.nextBeatIndex = Math.ceil((ms - RELIEF_MS) / msPerBeat);
+      this.nextBeatIndex = Math.ceil(ms / msPerBeat);
     }
   }
 

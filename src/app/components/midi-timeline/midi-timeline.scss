@@ -17,10 +17,67 @@
 }
 
 .grid-area {
+  position: relative;
   background: var(--bg-card);
   border-radius: 21px;
   border: 1px solid var(--border-medium);
   overflow: hidden;
+}
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 17, 23, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 40;
+  pointer-events: none;
+  animation: countdownFadeIn 0.2s ease-out;
+}
+
+.countdown-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgba(18, 20, 28, 0.92);
+  border: 3px solid var(--cyan-accent);
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.45), inset 0 0 15px rgba(56, 189, 248, 0.2);
+  animation: countdownPulse 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.countdown-number {
+  font-size: 54px;
+  font-weight: 800;
+  color: var(--cyan-accent);
+  font-family: monospace;
+  line-height: 1;
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+  user-select: none;
+}
+
+@keyframes countdownFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes countdownPulse {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .rows-viewport {
@@ -31,7 +88,7 @@
 
 .fixed-playhead {
   position: absolute;
-  left: 84px;
+  left: calc(84px + var(--track-offset, 150px));
   top: 0;
   bottom: 0;
   width: 3px;
@@ -457,6 +514,6 @@
   :host { padding: 1rem; }
   .timeline-wrapper { max-width: 100%; }
   .labels-column { width: 72px; min-width: 72px; }
-  .fixed-playhead { left: 72px; }
+  .fixed-playhead { left: calc(72px + var(--track-offset, 150px)); }
   .instrument-img { width: 36px; height: 36px; }
 }

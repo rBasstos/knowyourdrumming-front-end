@@ -83,12 +83,12 @@ export class ReferenciasList implements OnInit {
       .trim();
 
     if (d.includes('medio') || d.includes('intermediario')) {
-      return { classe: 'medio', label: 'Médio' };
+      return { classe: 'intermediario', label: 'Intermediário' };
     }
     if (d.includes('dificil') || d.includes('avancado')) {
-      return { classe: 'dificil', label: 'Difícil' };
+      return { classe: 'avancado', label: 'Avançado' };
     }
-    return { classe: 'facil', label: 'Fácil' };
+    return { classe: 'basico', label: 'Básico' };
   }
 
   onBuscaChange(valor: string): void {
