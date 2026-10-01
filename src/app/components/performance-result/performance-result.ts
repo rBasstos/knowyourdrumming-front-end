@@ -1,9 +1,11 @@
-import { Component, computed, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, HostListener, input, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MidiTimeline } from '../midi-timeline/midi-timeline';
 import { ReferenciaTimelineResponse } from '../../models/referencia.model';
 import { AnaliseResponse } from '../../models/performance.model';
+
+export type InstrumentModalType = 'chimbal' | 'caixa' | 'bumbo';
 
 @Component({
   selector: 'app-performance-result',
@@ -22,6 +24,7 @@ export class PerformanceResult implements OnInit {
   readonly retry = output<void>();
 
   readonly animated = signal(false);
+  readonly activeModal = signal<InstrumentModalType | null>(null);
 
   readonly largeRadius = 85;
   readonly largeCircumference = 2 * Math.PI * this.largeRadius;
@@ -75,5 +78,20 @@ export class PerformanceResult implements OnInit {
 
   onNovaAnalise(): void {
     this.retry.emit();
+  }
+
+  openModal(instrument: InstrumentModalType): void {
+    this.activeModal.set(instrument);
+  }
+
+  closeModal(): void {
+    this.activeModal.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.activeModal()) {
+      this.closeModal();
+    }
   }
 }

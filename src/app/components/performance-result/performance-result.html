@@ -65,7 +65,7 @@
         </div>
 
         <div class="sub-card-info">
-          <span class="sub-card-title">Acurácia Geral</span>
+          <span class="sub-card-title">Acurácia Geral (consistência)</span>
         </div>
       </div>
 
@@ -97,7 +97,7 @@
         </div>
 
         <div class="sub-card-info">
-          <span class="sub-card-title">Score de Timing</span>
+          <span class="sub-card-title">Score de Timing (tempo)</span>
         </div>
       </div>
     </div>
@@ -110,7 +110,7 @@
           <mat-icon>feedback</mat-icon>
         </div>
         <div class="feedback-title-group">
-          <h3 class="feedback-title">Feedback da Performance</h3>
+          <h3 class="feedback-title">Feedback textual</h3>
         </div>
       </div>
 
@@ -120,7 +120,7 @@
 
   <section class="performance-section">
     <div class="performance-header">
-      <h3 class="performance-title">Sua Performance:</h3>
+      <h3 class="performance-title">Feedback visual:</h3>
 
       <div class="performance-legend">
         <div class="legend-item">
@@ -143,5 +143,94 @@
     </div>
 
     <midi-timeline [data]="trilhaData()" [performanceData]="performanceData()" [audioUrl]="audioUrl()"></midi-timeline>
+
+    <div class="instrument-actions">
+      <button
+        type="button"
+        class="btn-instrument"
+        (click)="openModal('chimbal')"
+      >
+        <img src="/icons/hi-hat.png" alt="Chimbal" class="btn-instrument-icon" />
+        <span>Chimbal</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-instrument"
+        (click)="openModal('caixa')"
+      >
+        <img src="/icons/snare.png" alt="Caixa" class="btn-instrument-icon" />
+        <span>Caixa</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-instrument"
+        (click)="openModal('bumbo')"
+      >
+        <img src="/icons/kick.png" alt="Bumbo" class="btn-instrument-icon" />
+        <span>Bumbo</span>
+      </button>
+    </div>
   </section>
+
+  <!-- Modal Chimbal -->
+  @if (activeModal() === 'chimbal') {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <img src="/icons/hi-hat.png" alt="Chimbal" class="modal-instrument-icon" />
+            <h3 class="modal-title">Chimbal</h3>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
+            <mat-icon>close</mat-icon>
+          </button>
+        </header>
+        <div class="modal-body">
+          <!-- Conteúdo futuro para Chimbal -->
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Caixa -->
+  @if (activeModal() === 'caixa') {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <img src="/icons/snare.png" alt="Caixa" class="modal-instrument-icon" />
+            <h3 class="modal-title">Caixa</h3>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
+            <mat-icon>close</mat-icon>
+          </button>
+        </header>
+        <div class="modal-body">
+          <!-- Conteúdo futuro para Caixa -->
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Bumbo -->
+  @if (activeModal() === 'bumbo') {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-title-group">
+            <img src="/icons/kick.png" alt="Bumbo" class="modal-instrument-icon" />
+            <h3 class="modal-title">Bumbo</h3>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
+            <mat-icon>close</mat-icon>
+          </button>
+        </header>
+        <div class="modal-body">
+          <!-- Conteúdo futuro para Bumbo -->
+        </div>
+      </div>
+    </div>
+  }
 </div>

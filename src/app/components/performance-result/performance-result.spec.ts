@@ -45,4 +45,39 @@ describe('PerformanceResult', () => {
 
     expect(component.formattedFeedback()).toContain('<strong>+37 ms</strong>');
   });
+
+  it('should open and close modals for each instrument', () => {
+    expect(component.activeModal()).toBeNull();
+
+    component.openModal('chimbal');
+    fixture.detectChanges();
+    expect(component.activeModal()).toBe('chimbal');
+    let titleEl = fixture.nativeElement.querySelector('.modal-title');
+    expect(titleEl?.textContent?.trim()).toBe('Chimbal');
+
+    component.openModal('caixa');
+    fixture.detectChanges();
+    expect(component.activeModal()).toBe('caixa');
+    titleEl = fixture.nativeElement.querySelector('.modal-title');
+    expect(titleEl?.textContent?.trim()).toBe('Caixa');
+
+    component.openModal('bumbo');
+    fixture.detectChanges();
+    expect(component.activeModal()).toBe('bumbo');
+    titleEl = fixture.nativeElement.querySelector('.modal-title');
+    expect(titleEl?.textContent?.trim()).toBe('Bumbo');
+
+    component.closeModal();
+    fixture.detectChanges();
+    expect(component.activeModal()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.modal-overlay')).toBeNull();
+  });
+
+  it('should close modal on escape key', () => {
+    component.openModal('chimbal');
+    expect(component.activeModal()).toBe('chimbal');
+
+    component.onEscapeKey();
+    expect(component.activeModal()).toBeNull();
+  });
 });

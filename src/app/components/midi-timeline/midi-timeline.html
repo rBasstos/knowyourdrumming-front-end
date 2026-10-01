@@ -8,6 +8,7 @@
         @for (inst of instruments(); track inst.id) {
           <div class="instrument-label" [class]="inst.cssClass" [title]="inst.name">
             <img [src]="inst.iconPath" [alt]="inst.name" class="instrument-img" />
+            <span class="instrument-name">{{ inst.name }}</span>
           </div>
         }
       </div>
