@@ -58,7 +58,7 @@ export interface SeekHitMarker {
 }
 
 const BEAT_WIDTH = 150;
-export const TRACK_START_OFFSET_PX = 150; // Alinhado com a primeira faixa vertical (BEAT_WIDTH)
+export const TRACK_START_OFFSET_PX = 150;
 export const END_SILENCE_MEASURES = 0.5; 
 
 @Component({

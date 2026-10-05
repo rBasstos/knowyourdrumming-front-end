@@ -80,4 +80,68 @@ describe('PerformanceResult', () => {
     component.onEscapeKey();
     expect(component.activeModal()).toBeNull();
   });
+
+  describe('instrument modal content', () => {
+    const metrica = (componente: string) => ({
+      componente,
+      notas_totais: 10,
+      hits: 8,
+      misses: 2,
+      extras: 1,
+      acuracia_pct: 73,
+      avg_desvio_de_timing: 22,
+      std_desvio_de_timing: 12,
+      avg_desvio_de_intensidade: 0,
+      rms_desvio_de_intensidade: 0,
+      tendencia_temporal: 'atrasando levemente',
+      tendencia_da_dinamica: '',
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('performanceData', {
+        overall_acuracia_pct: 90,
+        overall_timing_score: 85,
+        overall_dinamica_score: 0,
+        overall_dinamica_rms: 0,
+        overall_score: 85,
+        offset_ms: 0,
+        total_notas_referencia: 30,
+        total_notas_performance: 30,
+        metricas_por_componente: [metrica('chimbal'), metrica('caixa'), metrica('bumbo')],
+        padroes_de_erro: [
+          { descricao: 'Chimbal atrasado', frequencia: 8, gravidade: 'media', componentes_afetados: ['chimbal'] },
+          { descricao: 'Bumbo oscilando', frequencia: 8, gravidade: 'alta', componentes_afetados: ['bumbo'] },
+          { descricao: 'Atrasa caixa após chimbal', frequencia: 3, gravidade: 'alta', componentes_afetados: ['chimbal', 'caixa'] },
+        ],
+        comparacoes_notas: [],
+        feedback: '',
+      });
+      fixture.detectChanges();
+    });
+
+    it('should expose the metrics of the active instrument', () => {
+      component.openModal('caixa');
+      expect(component.activeInstrumentMetrics()?.componente).toBe('caixa');
+    });
+
+    it('should show coordination patterns only for the second instrument of the array', () => {
+      component.openModal('chimbal');
+      expect(component.activeInstrumentPatterns().map((p) => p.descricao)).toEqual(['Chimbal atrasado']);
+
+      component.openModal('caixa');
+      expect(component.activeInstrumentPatterns().map((p) => p.descricao)).toEqual(['Atrasa caixa após chimbal']);
+
+      component.openModal('bumbo');
+      expect(component.activeInstrumentPatterns().map((p) => p.descricao)).toEqual(['Bumbo oscilando']);
+    });
+
+    it('should render metrics and patterns inside the modal', () => {
+      component.openModal('caixa');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelectorAll('.instrument-metric').length).toBeGreaterThan(0);
+      expect(el.querySelectorAll('.error-pattern-item').length).toBe(1);
+      expect(el.querySelector('.pattern-tag')).toBeTruthy();
+    });
+  });
 });

@@ -3,9 +3,42 @@ import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MidiTimeline } from '../midi-timeline/midi-timeline';
 import { ReferenciaTimelineResponse } from '../../models/referencia.model';
-import { AnaliseResponse } from '../../models/performance.model';
+import { AnaliseResponse, ComponenteMetrics, ErrorPattern } from '../../models/performance.model';
 
 export type InstrumentModalType = 'chimbal' | 'caixa' | 'bumbo';
+
+interface InstrumentInfo {
+  label: string;
+  iconPath: string;
+}
+
+const INSTRUMENT_INFO: Record<InstrumentModalType, InstrumentInfo> = {
+  chimbal: { label: 'Chimbal', iconPath: '/icons/hi-hat.png' },
+  caixa: { label: 'Caixa', iconPath: '/icons/snare.png' },
+  bumbo: { label: 'Bumbo', iconPath: '/icons/kick.png' },
+};
+
+function normalizeComponente(nome: string | null | undefined): InstrumentModalType | null {
+  const comp = (nome ?? '').trim().toLowerCase();
+  if (comp === 'chimbal' || comp === 'hihat' || comp === 'hi-hat') return 'chimbal';
+  if (comp === 'caixa' || comp === 'snare') return 'caixa';
+  if (comp === 'bumbo' || comp === 'kick') return 'bumbo';
+  return null;
+}
+
+const TENDENCIA_LABELS: Record<string, string> = {
+  estavel: 'Estável',
+  atrasando: 'Atrasando',
+  'atrasando levemente': 'Atrasando levemente',
+  adiantando: 'Adiantando',
+  'adiantando levemente': 'Adiantando levemente',
+};
+
+const GRAVIDADE_LABELS: Record<string, string> = {
+  pequena: 'Pequena',
+  media: 'Média',
+  alta: 'Alta',
+};
 
 @Component({
   selector: 'app-performance-result',
@@ -74,6 +107,68 @@ export class PerformanceResult implements OnInit {
     setTimeout(() => {
       this.animated.set(true);
     }, 60);
+  }
+
+  readonly activeInstrumentInfo = computed<InstrumentInfo | null>(() => {
+    const instrument = this.activeModal();
+    return instrument ? INSTRUMENT_INFO[instrument] : null;
+  });
+
+  readonly activeInstrumentMetrics = computed<ComponenteMetrics | null>(() => {
+    const instrument = this.activeModal();
+    if (!instrument) return null;
+    const metricas = this.performanceData()?.metricas_por_componente ?? [];
+    return metricas.find((m) => normalizeComponente(m.componente) === instrument) ?? null;
+  });
+
+  readonly activeInstrumentPatterns = computed<ErrorPattern[]>(() => {
+    const instrument = this.activeModal();
+    if (!instrument) return [];
+    const padroes = this.performanceData()?.padroes_de_erro ?? [];
+
+    return padroes.filter((p) => {
+      const afetados = p.componentes_afetados ?? [];
+      if (afetados.length === 0) return false;
+      if (afetados.length > 1) {
+        return normalizeComponente(afetados[1]) === instrument;
+      }
+      return normalizeComponente(afetados[0]) === instrument;
+    });
+  });
+
+  isCoordinationPattern(padrao: ErrorPattern): boolean {
+    return (padrao.componentes_afetados?.length ?? 0) > 1;
+  }
+
+  formatTendencia(tendencia: string | null | undefined): string {
+    if (!tendencia) return '—';
+    return TENDENCIA_LABELS[tendencia.toLowerCase()] ?? tendencia;
+  }
+
+  tendenciaClass(tendencia: string | null | undefined): string {
+    const t = (tendencia ?? '').toLowerCase();
+    if (t === 'estavel') return 'trend-stable';
+    if (t.includes('levemente')) return 'trend-mild';
+    if (t) return 'trend-strong';
+    return '';
+  }
+
+  formatGravidade(gravidade: string | null | undefined): string {
+    if (!gravidade) return '—';
+    return GRAVIDADE_LABELS[gravidade.toLowerCase()] ?? gravidade;
+  }
+
+  gravidadeClass(gravidade: string | null | undefined): string {
+    const g = (gravidade ?? '').toLowerCase();
+    if (g === 'alta') return 'severity-high';
+    if (g === 'media') return 'severity-medium';
+    return 'severity-low';
+  }
+
+  formatSignedMs(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    const rounded = Math.round(value);
+    return `${rounded > 0 ? '+' : ''}${rounded} ms`;
   }
 
   onNovaAnalise(): void {

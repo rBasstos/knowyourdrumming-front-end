@@ -69,7 +69,6 @@
         </div>
       </div>
 
-      <!-- Card Score de Timing -->
       <div class="metric-card sub-card">
         <div class="gauge-wrapper small-gauge">
           <svg class="gauge-svg" viewBox="0 0 100 100">
@@ -149,86 +148,140 @@
         type="button"
         class="btn-instrument"
         (click)="openModal('chimbal')"
+        aria-label="Ver mais informações do chimbal"
       >
-        <img src="/icons/hi-hat.png" alt="Chimbal" class="btn-instrument-icon" />
-        <span>Chimbal</span>
+        <img src="/icons/hi-hat.png" alt="" class="btn-instrument-icon" />
+        <span class="btn-instrument-text">
+          <span class="btn-instrument-name">Chimbal</span>
+          <span class="btn-instrument-hint">Clique para ver mais informações</span>
+        </span>
+        <mat-icon class="btn-instrument-arrow">chevron_right</mat-icon>
       </button>
 
       <button
         type="button"
         class="btn-instrument"
         (click)="openModal('caixa')"
+        aria-label="Ver mais informações da caixa"
       >
-        <img src="/icons/snare.png" alt="Caixa" class="btn-instrument-icon" />
-        <span>Caixa</span>
+        <img src="/icons/snare.png" alt="" class="btn-instrument-icon" />
+        <span class="btn-instrument-text">
+          <span class="btn-instrument-name">Caixa</span>
+          <span class="btn-instrument-hint">Clique para ver mais informações</span>
+        </span>
+        <mat-icon class="btn-instrument-arrow">chevron_right</mat-icon>
       </button>
 
       <button
         type="button"
         class="btn-instrument"
         (click)="openModal('bumbo')"
+        aria-label="Ver mais informações do bumbo"
       >
-        <img src="/icons/kick.png" alt="Bumbo" class="btn-instrument-icon" />
-        <span>Bumbo</span>
+        <img src="/icons/kick.png" alt="" class="btn-instrument-icon" />
+        <span class="btn-instrument-text">
+          <span class="btn-instrument-name">Bumbo</span>
+          <span class="btn-instrument-hint">Clique para ver mais informações</span>
+        </span>
+        <mat-icon class="btn-instrument-arrow">chevron_right</mat-icon>
       </button>
     </div>
   </section>
 
-  <!-- Modal Chimbal -->
-  @if (activeModal() === 'chimbal') {
+  @if (activeInstrumentInfo(); as info) {
     <div class="modal-overlay" (click)="closeModal()">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <header class="modal-header">
           <div class="modal-title-group">
-            <img src="/icons/hi-hat.png" alt="Chimbal" class="modal-instrument-icon" />
-            <h3 class="modal-title">Chimbal</h3>
+            <img [src]="info.iconPath" [alt]="info.label" class="modal-instrument-icon" />
+            <h3 class="modal-title">{{ info.label }}</h3>
           </div>
           <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
             <mat-icon>close</mat-icon>
           </button>
         </header>
         <div class="modal-body">
-          <!-- Conteúdo futuro para Chimbal -->
-        </div>
-      </div>
-    </div>
-  }
+          <section class="modal-section">
+            <h4 class="modal-section-title">
+              <mat-icon>equalizer</mat-icon>
+              <span>Métricas</span>
+            </h4>
 
-  <!-- Modal Caixa -->
-  @if (activeModal() === 'caixa') {
-    <div class="modal-overlay" (click)="closeModal()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
-        <header class="modal-header">
-          <div class="modal-title-group">
-            <img src="/icons/snare.png" alt="Caixa" class="modal-instrument-icon" />
-            <h3 class="modal-title">Caixa</h3>
-          </div>
-          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
-            <mat-icon>close</mat-icon>
-          </button>
-        </header>
-        <div class="modal-body">
-          <!-- Conteúdo futuro para Caixa -->
-        </div>
-      </div>
-    </div>
-  }
+            @if (activeInstrumentMetrics(); as m) {
+              <div class="instrument-metrics-grid">
+                <div class="instrument-metric highlight">
+                  <span class="instrument-metric-label">Acurácia</span>
+                  <span class="instrument-metric-value">{{ m.acuracia_pct }}%</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Notas esperadas</span>
+                  <span class="instrument-metric-value">{{ m.notas_totais }}</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Acertos</span>
+                  <span class="instrument-metric-value value-hit">{{ m.hits }}</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Não tocadas</span>
+                  <span class="instrument-metric-value value-miss">{{ m.misses }}</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Notas extras</span>
+                  <span class="instrument-metric-value value-extra">{{ m.extras }}</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Desvio médio</span>
+                  <span class="instrument-metric-value">{{ formatSignedMs(m.avg_desvio_de_timing) }}</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Oscilação (desvio padrão)</span>
+                  <span class="instrument-metric-value">{{ m.std_desvio_de_timing }} ms</span>
+                </div>
+                <div class="instrument-metric">
+                  <span class="instrument-metric-label">Tendência temporal</span>
+                  <span class="trend-badge" [ngClass]="tendenciaClass(m.tendencia_temporal)">
+                    {{ formatTendencia(m.tendencia_temporal) }}
+                  </span>
+                </div>
+              </div>
+            } @else {
+              <p class="modal-empty-state">Nenhuma métrica disponível para este instrumento.</p>
+            }
+          </section>
 
-  <!-- Modal Bumbo -->
-  @if (activeModal() === 'bumbo') {
-    <div class="modal-overlay" (click)="closeModal()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
-        <header class="modal-header">
-          <div class="modal-title-group">
-            <img src="/icons/kick.png" alt="Bumbo" class="modal-instrument-icon" />
-            <h3 class="modal-title">Bumbo</h3>
-          </div>
-          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Fechar modal">
-            <mat-icon>close</mat-icon>
-          </button>
-        </header>
-        <div class="modal-body">
-          <!-- Conteúdo futuro para Bumbo -->
+          <!-- Padrões de erro do instrumento -->
+          <section class="modal-section">
+            <h4 class="modal-section-title">
+              <mat-icon>report_problem</mat-icon>
+              <span>Padrões de erro</span>
+            </h4>
+
+            @if (activeInstrumentPatterns().length > 0) {
+              <ul class="error-pattern-list">
+                @for (padrao of activeInstrumentPatterns(); track $index) {
+                  <li class="error-pattern-item" [ngClass]="gravidadeClass(padrao.gravidade)">
+                    <div class="error-pattern-header">
+                      <span class="severity-badge" [ngClass]="gravidadeClass(padrao.gravidade)">
+                        {{ formatGravidade(padrao.gravidade) }}
+                      </span>
+                      @if (isCoordinationPattern(padrao)) {
+                        <span class="pattern-tag">
+                          <mat-icon>sync_alt</mat-icon>
+                          Coordenação
+                        </span>
+                      }
+                    </div>
+                    <p class="error-pattern-description">{{ padrao.descricao }}</p>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="modal-empty-state success">
+                <mat-icon>check_circle</mat-icon>
+                <span>Nenhum padrão de erro identificado para este instrumento.</span>
+              </p>
+            }
+          </section>
         </div>
       </div>
     </div>
