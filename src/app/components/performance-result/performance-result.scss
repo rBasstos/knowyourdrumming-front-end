@@ -646,7 +646,8 @@ midi-timeline {
     color: var(--accent-green, #4ade80);
   }
 
-  &.trend-mild {
+  &.trend-mild,
+  &.trend-oscillating {
     background: rgba(250, 204, 21, 0.12);
     color: #facc15;
   }

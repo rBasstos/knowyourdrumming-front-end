@@ -28,6 +28,9 @@ function normalizeComponente(nome: string | null | undefined): InstrumentModalTy
 
 const TENDENCIA_LABELS: Record<string, string> = {
   estavel: 'Estável',
+  estável: 'Estável',
+  oscilante: 'Oscilante',
+  oscilando: 'Oscilante',
   atrasando: 'Atrasando',
   'atrasando levemente': 'Atrasando levemente',
   adiantando: 'Adiantando',
@@ -142,13 +145,14 @@ export class PerformanceResult implements OnInit {
 
   formatTendencia(tendencia: string | null | undefined): string {
     if (!tendencia) return '—';
-    return TENDENCIA_LABELS[tendencia.toLowerCase()] ?? tendencia;
+    const key = tendencia.toLowerCase().trim();
+    return TENDENCIA_LABELS[key] ?? tendencia;
   }
 
   tendenciaClass(tendencia: string | null | undefined): string {
-    const t = (tendencia ?? '').toLowerCase();
-    if (t === 'estavel') return 'trend-stable';
-    if (t.includes('levemente')) return 'trend-mild';
+    const t = (tendencia ?? '').toLowerCase().trim();
+    if (t === 'estavel' || t === 'estável') return 'trend-stable';
+    if (t === 'oscilante' || t === 'oscilando' || t.includes('levemente') || t.includes('oscilan')) return 'trend-mild';
     if (t) return 'trend-strong';
     return '';
   }

@@ -81,6 +81,20 @@ describe('PerformanceResult', () => {
     expect(component.activeModal()).toBeNull();
   });
 
+  describe('temporal trend formatting and styling', () => {
+    it('should format oscilante trend label correctly', () => {
+      expect(component.formatTendencia('oscilante')).toBe('Oscilante');
+      expect(component.formatTendencia('OSCILANTE')).toBe('Oscilante');
+      expect(component.formatTendencia('oscilando')).toBe('Oscilante');
+    });
+
+    it('should return yellow trend class (trend-mild) for oscilante', () => {
+      expect(component.tendenciaClass('oscilante')).toBe('trend-mild');
+      expect(component.tendenciaClass('OSCILANTE')).toBe('trend-mild');
+      expect(component.tendenciaClass('oscilando')).toBe('trend-mild');
+    });
+  });
+
   describe('instrument modal content', () => {
     const metrica = (componente: string) => ({
       componente,
@@ -142,6 +156,32 @@ describe('PerformanceResult', () => {
       expect(el.querySelectorAll('.instrument-metric').length).toBeGreaterThan(0);
       expect(el.querySelectorAll('.error-pattern-item').length).toBe(1);
       expect(el.querySelector('.pattern-tag')).toBeTruthy();
+    });
+
+    it('should display oscilante trend in yellow badge when metric has tendencia_temporal oscilante', () => {
+      const caixaMetric = metrica('caixa');
+      caixaMetric.tendencia_temporal = 'oscilante';
+
+      fixture.componentRef.setInput('performanceData', {
+        overall_acuracia_pct: 90,
+        overall_timing_score: 85,
+        overall_dinamica_score: 0,
+        overall_dinamica_rms: 0,
+        overall_score: 85,
+        offset_ms: 0,
+        total_notas_referencia: 30,
+        total_notas_performance: 30,
+        metricas_por_componente: [caixaMetric],
+        padroes_de_erro: [],
+        comparacoes_notas: [],
+        feedback: '',
+      });
+      component.openModal('caixa');
+      fixture.detectChanges();
+
+      const badge: HTMLElement | null = fixture.nativeElement.querySelector('.trend-badge');
+      expect(badge?.textContent?.trim()).toBe('Oscilante');
+      expect(badge?.classList.contains('trend-mild')).toBeTrue();
     });
   });
 });
